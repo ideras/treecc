@@ -132,14 +132,14 @@ cmake --install build
 
 ## Releases
 
-Pushing a tag such as `v0.3.11` builds and tests **treecc** on Linux, macOS and
+Pushing a tag such as `v0.3.12` builds and tests **treecc** on Linux, macOS and
 Windows, and publishes a GitHub release with one package for each system. The
 number in the tag must match the version in `CMakeLists.txt`. A tag with a suffix,
-such as `v0.3.11-rc1`, publishes a pre-release.
+such as `v0.3.12-rc1`, publishes a pre-release.
 
 ```bash
-git tag v0.3.11
-git push origin v0.3.11
+git tag v0.3.12
+git push origin v0.3.12
 ```
 
 ---
