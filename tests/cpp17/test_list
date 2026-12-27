@@ -10,7 +10,7 @@ reject ownership_other_language
 reject ownership_values
 reject arena_command_line -O lang=C++17 -O ownership=arena
 run field_types
-accept operation_types
+run operation_types
 reject node_by_value
 reject c_arrays
 reject function_declarators
@@ -31,6 +31,8 @@ fails_to_compile invalid_uses ASSIGN_NODE
 fails_to_compile invalid_uses CONSTRUCT_NODE
 fails_to_compile invalid_uses CREATE_ABSTRACT_NODE
 fails_to_compile invalid_uses CAST_TO_HAND_WRITTEN_NODE
+fails_to_compile invalid_uses CAST_TO_OTHER_ROOT
+fails_to_compile invalid_uses CAST_TO_BASE_TYPE
 run split_files
 without_rtti run_unique split_files
 without_rtti run_shared split_files

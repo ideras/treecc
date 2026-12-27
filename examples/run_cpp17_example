@@ -1,6 +1,6 @@
 #!/bin/sh
 #
-# run_cpp17_example - Run the C++17 calculator on its sample inputs.
+# run_cpp17_example - Run the C++17 calculator on its sample inputs in both ownership modes.
 #
 # Copyright (C) 2026  Southern Storm Software, Pty Ltd.
 #
@@ -18,7 +18,7 @@
 # along with this program; if not, write to the Free Software
 # Foundation, Inc., 59 Temple Place, Suite 330, Boston, MA  02111-1307  USA
 
-PROGRAM=${EXPR_CPP17:-`pwd`/expr_cpp17}
+PROGRAMS=${PROGRAMS:-`pwd`}
 WORK=`mktemp -d` || exit 1
 RESULT=0
 
@@ -33,18 +33,20 @@ cd "${srcdir:-.}" || exit 1
 
 check()
 {
-	ASAN_OPTIONS=detect_leaks=1 "$PROGRAM" "$1.in" >"$WORK/output" 2>&1
+	ASAN_OPTIONS=detect_leaks=1 "$PROGRAMS/$1" "$2.in" >"$WORK/output" 2>&1
 	EXIT_STATUS=$?
-	if diff "$1.expected" "$WORK/output" && test $EXIT_STATUS -eq $2 ; then
-		echo "$1 ... ok"
+	if diff "$2.expected" "$WORK/output" && test $EXIT_STATUS -eq $3 ; then
+		echo "$1 $2 ... ok"
 	else
-		echo "$1 ... failed (exit status $EXIT_STATUS, expected $2)"
+		echo "$1 $2 ... failed (exit status $EXIT_STATUS, expected $3)"
 		RESULT=1
 	fi
 }
 
-check expr_cpp17 0
-check expr_cpp17_errors 1
-check expr_cpp17_syntax 1
+for PROGRAM in expr_cpp17 expr_cpp17_shared; do
+	check $PROGRAM expr_cpp17 0
+	check $PROGRAM expr_cpp17_errors 1
+	check $PROGRAM expr_cpp17_syntax 1
+done
 
 exit $RESULT

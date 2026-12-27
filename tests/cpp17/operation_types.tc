@@ -1,7 +1,23 @@
 %option lang = "C++17"
+
+%decls %{
+#include <functional>
+#include <map>
+#include <optional>
+#include <string>
+%}
+
+%{
+#include "operation_types.h"
+%}
+
 %node expression %abstract %typedef
 
-%node intnum expression
+%node intnum expression =
+{
+	int num;
+}
+
 %enum color =
 {
 	red
@@ -14,9 +30,13 @@
 %operation int paint([color c]) = {0}
 %operation void each(expression *e, std::function<void(int, int)> f)
 
-to_string(intnum) { return ""; }
-value(intnum) { return 1; }
-table(intnum) { return env; }
-adopt(intnum) { }
+to_string(intnum) { return "number " + std::to_string(e->num); }
+value(intnum) { return e->num; }
+table(intnum)
+{
+	env[e->num] = static_cast<int>(name.size() + P1__.size());
+	return env;
+}
+adopt(intnum) { e->num += owned->as<intnum>()->num * static_cast<int>(P1__); }
 paint(color) { return 1; }
-each(intnum) { }
+each(intnum) { f(e->num, 2); }

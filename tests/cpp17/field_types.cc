@@ -20,5 +20,6 @@ int main()
 	std::cout << node->fixed[3] << " " << node->computed.size() << " " << node->buffer[0] << " " << node->wide << "\n";
 	std::cout << (node->borrowed == outside.get()) << (&node->alias == outside.get()) << (node->shade == color::green) << "\n";
 	std::cout << node->split.at("split") << " " << node->constant->getKindName() << " " << node->trailing->getKindName() << "\n";
+	std::cout << node->repeated.size() << " " << node->listed.size() << "\n";
 	std::cout << node->later.size() << " " << node->unset.empty() << " " << node->zero << " " << (node->nobody == nullptr) << " " << node->length << "\n";
 }
