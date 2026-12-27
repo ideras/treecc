@@ -12,6 +12,10 @@
 	* Options that keep their value ("prefix", "state_type", "namespace"
 	  and "base_type") can now be set from the command-line with "-O".
 	* Add a chapter about C++17 to the manual.
+	* treecc now fails, and writes no output files, when there is an error
+	  in a file read with %include or in any input file on the
+	  command-line.  Previously only errors in the last input file made
+	  it fail.
 
 0.3.10 (3 March 2007)
 
