@@ -1,0 +1,2 @@
+%include "nested_include_middle.tc"
+%node holder %typedef

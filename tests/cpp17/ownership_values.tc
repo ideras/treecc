@@ -1,0 +1,9 @@
+%option lang = "C++17"
+%option ownership = unique
+%option ownership = sharde
+%option ownership = arena
+%option ownership
+%option ptr_name = "not a name"
+%option ptr_name = ""
+%option ptr_name = "1st"
+%option ptr_name

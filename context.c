@@ -59,6 +59,14 @@ TreeCCContext *TreeCCContextCreate(TreeCCInput *input)
 	context->block_size = 0;
 	context->nodeNumber = 1;
 	context->baseType = 0;
+	context->sawDeclaration = 0;
+	context->ownership = TREECC_OWNERSHIP_UNIQUE;
+	context->ptr_name = TreeCCDupString("ptr");
+	context->kind_type = TreeCCDupString("Kind");
+	context->firstOperation = 0;
+	context->lastOperation = 0;
+	context->firstOptionUse = 0;
+	context->lastOptionUse = 0;
 	return context;
 }
 
@@ -68,6 +76,7 @@ void TreeCCContextDestroy(TreeCCContext *context)
 	TreeCCNode *node, *nextNode;
 	TreeCCOperation *oper, *nextOper;
 	TreeCCStream *stream, *nextStream;
+	TreeCCOptionUse *use, *nextUse;
 
 	/* Close the source streams */
 	stream = context->streamList;
@@ -101,6 +110,17 @@ void TreeCCContextDestroy(TreeCCContext *context)
 			oper = nextOper;
 		}
 	}
+
+	use = context->firstOptionUse;
+	while(use != 0)
+	{
+		nextUse = use->next;
+		free(use);
+		use = nextUse;
+	}
+
+	free(context->ptr_name);
+	free(context->kind_type);
 
 	/* Free the context block itself */
 	free(context);

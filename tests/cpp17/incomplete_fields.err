@@ -1,0 +1,9 @@
+incomplete_fields.tc:6: field name expected
+incomplete_fields.tc:7: field name expected
+incomplete_fields.tc:8: field name expected
+incomplete_fields.tc:9: `<' is never closed
+incomplete_fields.tc:9: field declaration expected
+incomplete_fields.tc:11: `(' is never closed
+incomplete_fields.tc:11: field declaration expected
+incomplete_fields.tc:13: `;' expected
+incomplete_fields.tc:13: field name expected

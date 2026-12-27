@@ -1,0 +1,10 @@
+int32float_type mixed mixed float
+int33 int_type float_type 3
+float_type 1 float_type 4 17
+int add float_type
+1172
+int first, both float, int last 123
+0 64 17
+-1-1
+result_type: no case matches the arguments
+Trace::visit: no case matches the arguments

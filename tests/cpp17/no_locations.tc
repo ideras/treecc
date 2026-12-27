@@ -1,0 +1,15 @@
+%option lang = "C++17"
+%option no_track_lines
+
+%{
+#include "no_locations.h"
+%}
+
+%node expression %abstract %typedef
+
+%node empty expression
+
+%node intnum expression =
+{
+	int num;
+}

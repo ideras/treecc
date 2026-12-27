@@ -1,0 +1,54 @@
+%option lang = "C++17"
+
+%decls %{
+#include <array>
+#include <functional>
+#include <map>
+#include <vector>
+%}
+
+%{
+#include "field_types.h"
+%}
+
+%node expression %abstract %typedef
+
+%enum color =
+{
+	red,
+	green
+}
+
+%node everything expression =
+{
+	std::string name;
+	::std::string rooted;
+	const std::string &reference;
+	std::vector<ptr<expression>> args;
+	std::map<std::string, std::vector<int>> nested;
+	std::function<int(int, int)> function;
+	std::array<int, 4> fixed;
+	std::array<int, (1 < 2) ? 0x10 : 1'000> computed;
+	std::array<char, sizeof("a;,>\"")> quoted;
+	std::array<int, 1 << 3> shifted;
+	std::unique_ptr<int[]> buffer;
+	decltype(1 + 2) deduced;
+	unsigned long long wide;
+	expression *borrowed;
+	const expression &alias;
+	color shade;
+	std::map<std::string, /* comment */
+			 int>
+		split;
+	%nocreate std::vector<int> later = {std::vector<int>{1, 2}};
+	%nocreate std::vector<int> repeated = {5, 1};
+	%nocreate std::vector<int> listed = {{5, 1}};
+	%nocreate std::string unset;
+	const ptr<expression> constant;
+	ptr<expression> const trailing;
+	%nocreate int zero;
+	%nocreate expression *nobody;
+	%nocreate size_t length = {name.size()};
+}
+
+%node leaf expression

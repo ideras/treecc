@@ -1,0 +1,7 @@
+%option lang = "C++17"
+%option reentrant
+%option no_gc_allocator
+%option no_virtual_factory
+%option no_abstract_factory
+
+%node expression %abstract %typedef

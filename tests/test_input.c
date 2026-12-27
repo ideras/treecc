@@ -33,6 +33,7 @@ int main(int argc, char *argv[])
 {
 	FILE *infile;
 	TreeCCInput input;
+	int errors = 0;
 	int count;
 
 	/* Validate the command-line argument */
@@ -54,7 +55,7 @@ int main(int argc, char *argv[])
 	TreeCCErrorStripPath = 1;
 
 	/* Open the token parser */
-	TreeCCOpen(&input, argv[0], infile, argv[1]);
+	TreeCCOpen(&input, argv[0], infile, argv[1], &errors);
 
 	/* Read tokens until EOF */
 	while(TreeCCNextToken(&input))
@@ -292,6 +293,14 @@ int main(int argc, char *argv[])
 			case TREECC_TOKEN_INCLUDE:
 			{
 				TreeCCDebug(input.linenum, "%%include");
+			}
+			break;
+
+			case TREECC_TOKEN_LANGLE:
+			case TREECC_TOKEN_RANGLE:
+			case TREECC_TOKEN_CPP_TEXT:
+			{
+				TreeCCDebug(input.linenum, "c++ token: %s", input.text);
 			}
 			break;
 

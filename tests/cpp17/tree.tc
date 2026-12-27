@@ -1,0 +1,31 @@
+%option lang = "C++17"
+
+%decls %{
+#include "probe.h"
+#include <vector>
+%}
+
+%{
+#include "tree.h"
+%}
+
+%node expression %abstract %typedef
+
+%node plus expression =
+{
+	ptr<expression> left;
+	ptr<expression> right;
+}
+
+%node call expression =
+{
+	std::string name;
+	std::vector<ptr<expression>> args;
+	probe watched;
+}
+
+%node intnum expression =
+{
+	int num;
+	probe watched;
+}

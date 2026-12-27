@@ -19,6 +19,7 @@
  */
 
 #include "parse.h"
+#include "options.h"
 #include "gen.h"
 
 #ifdef	__cplusplus
@@ -32,6 +33,7 @@ int main(int argc, char *argv[])
 {
 	FILE *infile;
 	TreeCCInput input;
+	int errors = 0;
 	TreeCCContext *context;
 	TreeCCStream *stream;
 
@@ -54,7 +56,7 @@ int main(int argc, char *argv[])
 	TreeCCErrorStripPath = 1;
 
 	/* Open the token parser */
-	TreeCCOpen(&input, argv[0], infile, argv[1]);
+	TreeCCOpen(&input, argv[0], infile, argv[1], &errors);
 
 	/* Create the parsing context */
 	context = TreeCCContextCreate(&input);
@@ -77,12 +79,13 @@ int main(int argc, char *argv[])
 	/* Parse the contents of the input stream */
 	TreeCCParse(context);
 
-	/* Validate the node hierarchy and the operations */
+	/* Validate the options, the node hierarchy and the operations */
+	TreeCCOptionValidate(context);
 	TreeCCNodeValidate(context);
 	TreeCCOperationValidate(context);
 
 	/* If there were errors, then bail out now */
-	if(input.errors)
+	if(errors)
 	{
 		TreeCCContextDestroy(context);
 		TreeCCClose(&input, 1);

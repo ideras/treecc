@@ -1,0 +1,2 @@
+function_declarators.tc:6: function declarators are not supported; use `std::function' instead
+function_declarators.tc:6: field name expected

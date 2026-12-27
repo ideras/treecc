@@ -1,0 +1,157 @@
+#!/bin/sh
+#
+# run_tests - Check how treecc handles several input files and %include.
+#
+# Copyright (C) 2026  Southern Storm Software, Pty Ltd.
+#
+# This program is free software; you can redistribute it and/or modify
+# it under the terms of the GNU General Public License as published by
+# the Free Software Foundation; either version 2 of the License, or
+# (at your option) any later version.
+#
+# This program is distributed in the hope that it will be useful,
+# but WITHOUT ANY WARRANTY; without even the implied warranty of
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+# GNU General Public License for more details.
+#
+# You should have received a copy of the GNU General Public License
+# along with this program; if not, write to the Free Software
+# Foundation, Inc., 59 Temple Place, Suite 330, Boston, MA  02111-1307  USA
+
+TREECC=${TREECC:-`pwd`/../treecc}
+CASES=`cd "${srcdir:-.}/input_files" && pwd`
+WORK=`mktemp -d` || exit 1
+
+trap 'rm -rf "$WORK"' 0
+trap 'exit 1' 1 2 15
+
+LC_ALL=C
+export LC_ALL
+
+prepare_case()
+{
+	rm -rf "$WORK/case"
+	mkdir "$WORK/case"
+	cp "$CASES"/*.tc "$WORK/case"
+}
+
+run_in_case()
+{
+	(cd "$WORK/case" && "$TREECC" -o output.cc -h output.h "$@") 2>"$WORK/errors"
+}
+
+run_treecc()
+{
+	prepare_case
+	run_in_case "$@"
+}
+
+accept()
+{
+	run_treecc "$@"
+	EXIT_STATUS=$?
+	diff /dev/null "$WORK/errors" && test $EXIT_STATUS -eq 0 &&
+		test -f "$WORK/case/output.cc" && test -f "$WORK/case/output.h"
+}
+
+reject()
+{
+	EXPECTED="$CASES/$1.err"
+	shift
+	run_treecc "$@"
+	EXIT_STATUS=$?
+	diff "$EXPECTED" "$WORK/errors" || return 1
+	if test $EXIT_STATUS -ne 1 ; then
+		echo "expected exit status 1 but got $EXIT_STATUS"
+		return 1
+	fi
+	if test -f "$WORK/case/output.cc" || test -f "$WORK/case/output.h" ; then
+		echo "output was generated for a rejected input"
+		return 1
+	fi
+}
+
+write_old_contents()
+{
+	for NAME in "$@" ; do
+		echo "old contents" >"$WORK/case/$NAME"
+	done
+}
+
+has_old_contents()
+{
+	echo "old contents" | cmp -s - "$WORK/case/$1"
+}
+
+protect_common_files()
+{
+	prepare_case
+	write_old_contents common.h common.cc extension.h extension.cc \
+		later.h later.cc
+	run_in_case -O "lang=$1" "$2"
+	EXIT_STATUS=$?
+	diff "$CASES/readonly_include.err" "$WORK/errors" || return 1
+	if test $EXIT_STATUS -ne 1 ; then
+		echo "expected exit status 1 but got $EXIT_STATUS"
+		return 1
+	fi
+	for NAME in common.h common.cc ; do
+		if has_old_contents $NAME ; then : ; else
+			echo "read-only $NAME was overwritten"
+			return 1
+		fi
+	done
+	for NAME in extension.h extension.cc later.h later.cc ; do
+		if has_old_contents $NAME ; then
+			echo "$NAME was not written"
+			return 1
+		fi
+	done
+}
+
+accept_unchanged_common_files()
+{
+	prepare_case
+	run_in_case -O "lang=$1" readonly_absent.tc || return 1
+	run_in_case -O "lang=$1" readonly_include.tc
+	EXIT_STATUS=$?
+	diff /dev/null "$WORK/errors" && test $EXIT_STATUS -eq 0
+}
+
+overwrite_common_files()
+{
+	prepare_case
+	write_old_contents common.h common.cc
+	run_in_case -O "lang=$1" readonly_absent.tc || return 1
+	if has_old_contents common.h || has_old_contents common.cc ; then
+		echo "common files were not written"
+		return 1
+	fi
+}
+
+STATUS=0
+check()
+{
+	if "$@" >"$WORK/report" 2>&1 ; then
+		echo "$*: ok"
+	else
+		echo "$*: failed"
+		cat "$WORK/report"
+		STATUS=1
+	fi
+}
+
+check accept valid_include.tc
+check accept second_valid.tc third_valid.tc
+check reject nested_include nested_include.tc
+check reject first_invalid first_invalid.tc second_valid.tc
+check reject missing missing.tc second_valid.tc
+check reject cpp17_type cpp17_type.tc
+check reject unknown_trigger unknown_trigger.tc
+for LANGUAGE in C C++ C++17 ; do
+	check protect_common_files $LANGUAGE readonly_include.tc
+	check protect_common_files $LANGUAGE readonly_nested.tc
+	check accept_unchanged_common_files $LANGUAGE
+	check overwrite_common_files $LANGUAGE
+done
+exit $STATUS

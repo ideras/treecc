@@ -1,0 +1,240 @@
+line 3: %option lang C++17
+line 4: %option no_track_lines
+line 6: %node color no_parent 14
+line 8: %node red color 16
+line 9: %node green color 16
+line 12: %node expression no_parent 6
+line 14: %node intnum expression 0
+line 16: %operation int size 1
+line 16: %param expression * e 1
+line 16: %virtual expression size
+line 18: %case intnum size
+line 20: %operation std::optional<int> Painter::paint 0
+line 20: %param expression * e 1
+line 20: %param color c 1
+line 20: %param ptr<expression> other 0
+line 20: %param int no_name 0
+line 22: %case expression paint
+line 24: %case intnum paint
+line 26: %operation void show 2
+line 26: %param expression * e 1
+line 26: %param int & total 0
+line 28: %case intnum show
+/* output.h.  Generated automatically by treecc */
+#ifndef __yy_output_h
+#define __yy_output_h
+
+#include <memory>
+#include <string>
+#include <type_traits>
+#include <utility>
+
+template<class T> using ptr = std::unique_ptr<T>;
+
+class expression;
+class intnum;
+
+enum class Kind
+{
+	expression = 4,
+	intnum = 5,
+};
+
+template<class T> struct yy__kind_of;
+template<> struct yy__kind_of<expression> : std::integral_constant<Kind, Kind::expression> {};
+template<> struct yy__kind_of<intnum> : std::integral_constant<Kind, Kind::intnum> {};
+
+enum class color
+{
+	red,
+	green
+};
+
+class YYNODESTATE
+{
+public:
+
+	virtual ~YYNODESTATE() = default;
+
+	ptr<intnum> intnumCreate();
+};
+
+class expression
+{
+public:
+
+	expression(const expression &) = delete;
+	expression &operator=(const expression &) = delete;
+	virtual ~expression();
+
+	virtual Kind getKind() const;
+	virtual const char *getKindName() const;
+	virtual bool isA(Kind kind) const;
+
+	template<class T> T *as()
+	{
+		return isA(yy__kind_of<std::remove_cv_t<T>>::value) ? static_cast<T *>(this) : nullptr;
+	}
+
+	template<class T> const T *as() const
+	{
+		return isA(yy__kind_of<std::remove_cv_t<T>>::value) ? static_cast<const T *>(this) : nullptr;
+	}
+
+	virtual int size() = 0;
+
+protected:
+
+	friend class YYNODESTATE;
+
+	expression();
+};
+
+class intnum : public expression
+{
+public:
+
+	~intnum() override;
+
+	Kind getKind() const override;
+	const char *getKindName() const override;
+	bool isA(Kind kind) const override;
+
+	int size() override;
+
+protected:
+
+	friend class YYNODESTATE;
+
+	intnum();
+};
+
+class Painter
+{
+public:
+
+	static std::optional<int> paint(expression *e, color c, ptr<expression> other, int P1__);
+};
+
+void show(expression *e, int &total);
+
+#endif
+/* output.c.  Generated automatically by treecc */
+
+#include <stdexcept>
+
+ptr<intnum> YYNODESTATE::intnumCreate()
+{
+	return ptr<intnum>(new intnum());
+}
+
+expression::expression()
+{
+}
+
+expression::~expression() = default;
+
+Kind expression::getKind() const
+{
+	return Kind::expression;
+}
+
+const char *expression::getKindName() const
+{
+	return "expression";
+}
+
+bool expression::isA(Kind kind__) const
+{
+	return kind__ == Kind::expression;
+}
+
+intnum::intnum()
+	: expression()
+{
+}
+
+intnum::~intnum() = default;
+
+Kind intnum::getKind() const
+{
+	return Kind::intnum;
+}
+
+const char *intnum::getKindName() const
+{
+	return "intnum";
+}
+
+bool intnum::isA(Kind kind__) const
+{
+	return kind__ == Kind::intnum || expression::isA(kind__);
+}
+
+int intnum::size()
+{
+	[[maybe_unused]] intnum *e = this;
+#line 18 "output20.tst"
+{ return 1; }
+#line 59 "output.c"
+}
+
+[[maybe_unused]] static std::optional<int> paint_1__([[maybe_unused]] intnum *e, [[maybe_unused]] color c, [[maybe_unused]] ptr<expression> other, [[maybe_unused]] int P1__)
+#line 24 "output20.tst"
+{ return 2; }
+#line 65 "output.c"
+
+[[maybe_unused]] static std::optional<int> paint_2__([[maybe_unused]] expression *e, [[maybe_unused]] color c, [[maybe_unused]] ptr<expression> other, [[maybe_unused]] int P1__)
+#line 22 "output20.tst"
+{ return 1; }
+#line 70 "output.c"
+
+std::optional<int> Painter::paint(expression *e__, color c, ptr<expression> other, int P1__)
+{
+	switch(e__->getKind())
+	{
+		case Kind::intnum:
+		{
+			switch(c)
+			{
+				case color::red:
+				{
+					return paint_2__(static_cast<expression *>(e__), c, std::forward<ptr<expression>>(other), std::forward<int>(P1__));
+				}
+				break;
+
+				case color::green:
+				{
+					return paint_1__(static_cast<intnum *>(e__), c, std::forward<ptr<expression>>(other), std::forward<int>(P1__));
+				}
+				break;
+
+				default: break;
+			}
+		}
+		break;
+
+		default: break;
+	}
+	return std::nullopt;
+}
+
+void show(expression *e__, [[maybe_unused]] int &total)
+{
+	switch(e__->getKind())
+	{
+		case Kind::intnum:
+		{
+			[[maybe_unused]] intnum *e = static_cast<intnum *>(e__);
+#line 28 "output20.tst"
+{ ++total; }
+#line 111 "output.c"
+			return;
+		}
+		break;
+
+		default: break;
+	}
+	throw std::logic_error("show: no case matches the arguments");
+}
+

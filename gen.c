@@ -44,6 +44,12 @@ void TreeCCGenerate(TreeCCContext *context)
 		}
 		break;
 
+		case TREECC_LANG_CPP17:
+		{
+			TreeCCGenerateCpp17(context);
+		}
+		break;
+
 		case TREECC_LANG_JAVA:
 		{
 			TreeCCGenerateJava(context);
@@ -383,6 +389,27 @@ static void GenerateMultiSwitch(TreeCCContext *context,
 	(*(nonVirt->genEndSwitch))(context, stream, triggerNum);
 }
 
+static int SplitNumber(const TreeCCContext *context,
+					   const TreeCCOperation *oper, int number, int triggerNum)
+{
+	const TreeCCParam *param = oper->params;
+	int levelSize = 1;
+	if(context->language != TREECC_LANG_CPP17)
+	{
+		return number;
+	}
+	for(; triggerNum > 1; param = param->next)
+	{
+		if((param->flags & TREECC_PARAM_TRIGGER) != 0)
+		{
+			levelSize *= param->size;
+			number += levelSize;
+			--triggerNum;
+		}
+	}
+	return number;
+}
+
 /*
  * Forward declaration.
  */
@@ -409,6 +436,7 @@ static void GenerateSplitMultiScan(TreeCCContext *context,
 							       int triggerNum,
 							       TreeCCNode *node)
 {
+	TreeCCOperationCase *operCase;
 	int number;
 
 	/* Ignore abstract node types */
@@ -438,8 +466,11 @@ static void GenerateSplitMultiScan(TreeCCContext *context,
 		else
 		{
 			/* Generate a call to a split function */
+			operCase = sortedCases[number];
+			number = SplitNumber(context, oper, number, triggerNum + 1);
 			(*(nonVirt->genCaseSplit))(context, stream,
-									   sortedCases[number], number, 0);
+									   operCase ? operCase : oper->firstCase,
+									   number, 0);
 		}
 
 		/* Terminate the case for the above selector */
@@ -525,7 +556,8 @@ static void GenerateSplitMultiSwitch(TreeCCContext *context,
 	/* Output the entry point for this switch function */
 	if(triggerNum != 0)
 	{
-		(*(nonVirt->genSplitEntry))(context, stream, oper, base);
+		int number = SplitNumber(context, oper, base, triggerNum);
+		(*(nonVirt->genSplitEntry))(context, stream, oper, number);
 	}
 	else
 	{

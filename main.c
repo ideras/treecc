@@ -42,12 +42,13 @@ int main(int argc, char *argv[])
 	char *outputDir = NULL;
 	int forceCreate = 0;
 	TreeCCInput input;
+	int errors = 0;
 	TreeCCContext *context;
 	int sawStdin = 0;
 	int generateOutput = 1;
 	FILE *file;
 	int len, result;
-	char **options = (char **)malloc(sizeof(char *) * argc);
+	char **options;
 	int num_options = 0;
 
 	/* Allocate the array for external "%option" values */
@@ -352,7 +353,7 @@ int main(int argc, char *argv[])
 	}
 
 	/* Initialize the input routines */
-	TreeCCOpen(&input, progname, NULL, NULL);
+	TreeCCOpen(&input, progname, NULL, "<command-line>", &errors);
 
 	/* Determine the default Java output directory */
 	if(!outputDir)
@@ -388,11 +389,13 @@ int main(int argc, char *argv[])
 	context->outputDirectory = outputDir;
 
 	/* Process additional options from the command-line */
-	if(!ExtraOptions(context, options, num_options))
+	result = ExtraOptions(context, options, num_options);
+	free(options);
+	if(!result)
 	{
+		TreeCCContextDestroy(context);
 		return 1;
 	}
-	free(options);
 
 	/* Create the default source and header streams */
 	context->sourceStream = TreeCCStreamCreate(context, outputFile,
@@ -410,7 +413,7 @@ int main(int argc, char *argv[])
 			/* Parse stdin, but only once */
 			if(!sawStdin)
 			{
-				TreeCCOpen(&input, progname, stdin, "stdin");
+				TreeCCOpen(&input, progname, stdin, "stdin", &errors);
 				TreeCCParse(context);
 				TreeCCClose(&input, 0);
 				sawStdin = 1;
@@ -422,11 +425,11 @@ int main(int argc, char *argv[])
 			if((file = fopen(argv[1], "r")) == NULL)
 			{
 				perror(argv[1]);
-				input.errors = 1;
+				errors = 1;
 			}
 			else
 			{
-				TreeCCOpen(&input, progname, file, argv[1]);
+				TreeCCOpen(&input, progname, file, argv[1], &errors);
 				TreeCCParse(context);
 				TreeCCClose(&input, 1);
 			}
@@ -435,12 +438,13 @@ int main(int argc, char *argv[])
 		++argv;
 	}
 
-	/* Validate node and operation coverage */
+	/* Validate the options and the node and operation coverage */
+	TreeCCOptionValidate(context);
 	TreeCCNodeValidate(context);
 	TreeCCOperationValidate(context);
 
 	/* Abort if we encountered errors during parsing and validation */
-	if(input.errors)
+	if(errors)
 	{
 		TreeCCContextDestroy(context);
 		return 1;
@@ -528,9 +532,11 @@ static int ExtraOptions(TreeCCContext *context, char **options, int num)
 		{
 			*value++ = '\0';
 		}
-		if(TreeCCOptionProcess(context, name, value) != TREECC_OPT_OK)
+		if(!TreeCCOptionAccepted(
+			   TreeCCOptionProcess(context, name, value,
+								   context->input->filename,
+								   context->input->linenum)))
 		{
-			fprintf(stderr, "%s: unknown option or invalid value\n", name);
 			return 0;
 		}
 	}

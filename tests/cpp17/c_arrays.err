@@ -1,0 +1,5 @@
+c_arrays.tc:6: C-style arrays are not supported; use `std::array' instead
+c_arrays.tc:8: C-style arrays are not supported; use `std::array' instead
+c_arrays.tc:9: C-style arrays are not supported; use `std::array' instead
+c_arrays.tc:13: C-style arrays are not supported; use `std::array' instead
+c_arrays.tc:14: C-style arrays are not supported; use `std::array' instead

@@ -1,0 +1,18 @@
+%option lang = "C++17"
+%option base_type = "printable"
+
+%decls %{
+#include "printable.h"
+%}
+
+%node expression %abstract %typedef
+
+%node intnum expression =
+{
+	int num;
+}
+
+%node statement %typedef =
+{
+	int size;
+}

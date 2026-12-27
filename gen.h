@@ -35,6 +35,7 @@ void TreeCCGenerate(TreeCCContext *context);
  */
 void TreeCCGenerateC(TreeCCContext *context);
 void TreeCCGenerateCPP(TreeCCContext *context);
+void TreeCCGenerateCpp17(TreeCCContext *context);
 void TreeCCGenerateJava(TreeCCContext *context);
 void TreeCCGenerateCSharp(TreeCCContext *context);
 void TreeCCGenerateRuby(TreeCCContext *context);

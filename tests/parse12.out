@@ -1,0 +1,12 @@
+line 3: %option block_size 10
+line 4: %option lang C++17
+line 6: %node expression no_parent 6
+line 7: %node holder expression 0
+line 9: %field child expression no_value 0
+parse12.tst:10: C-style arrays are not supported; use `std::array' instead
+line 10: %field a int no_value 0
+line 11: %field name std::string no_value 0
+parse12.tst:12: `<' is never closed
+parse12.tst:12: field declaration expected
+parse12.tst:3: option `block_size' is not supported for C++17
+parse12.tst:9: node type `expression' cannot be used by value; use `ptr<expression>' or `expression *'

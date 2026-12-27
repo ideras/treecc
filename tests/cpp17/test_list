@@ -1,0 +1,55 @@
+accept lang_option
+accept lang_command_line -O lang=C++17
+accept lang_command_line -O lang=C++17 -O ownership=shared -O ptr_name=owned
+reject lang_after_node
+reject lang_after_enum
+reject lang_changed_after_node
+reject unsupported_options
+reject unsupported_command_line -O block_size=100
+reject ownership_other_language
+reject ownership_values
+reject kind_type_values
+reject kind_type_node
+reject kind_type_enum
+reject arena_command_line -O lang=C++17 -O ownership=arena
+run field_types
+run operation_types
+reject node_by_value
+reject c_arrays
+reject function_declarators
+reject incomplete_fields
+reject incomplete_operations
+reject missing_operation_names
+reject trigger_types
+run tree
+run locations
+run no_locations
+run kinds
+without_rtti run_unique kinds
+without_rtti run_shared kinds
+run renamed_kind
+run_shared shared_children
+fails_to_compile invalid_uses NUMBER_AS_KIND
+fails_to_compile invalid_uses COPY_NODE
+fails_to_compile invalid_uses MOVE_NODE
+fails_to_compile invalid_uses ASSIGN_NODE
+fails_to_compile invalid_uses CONSTRUCT_NODE
+fails_to_compile invalid_uses CREATE_ABSTRACT_NODE
+fails_to_compile invalid_uses CAST_TO_HAND_WRITTEN_NODE
+fails_to_compile invalid_uses CAST_TO_OTHER_ROOT
+fails_to_compile invalid_uses CAST_TO_BASE_TYPE
+run split_files
+without_rtti run_unique split_files
+without_rtti run_shared split_files
+run virtual_operations
+run operations
+run trigger_combinations
+reports_case_errors case_errors 15 22 29
+reject case_coverage
+run literals
+reports_case_errors literal_errors 25 18
+reject unfinished_raw_string
+run modifiers
+run member_names
+run prefixes
+renames_prefix prefixes
