@@ -34,11 +34,18 @@ extern	"C" {
 #define	TREECC_OPT_INVALID_VALUE	3
 #define	TREECC_OPT_NEED_VALUE		4
 #define	TREECC_OPT_NO_VALUE			5
+#define TREECC_OPT_NOT_IMPLEMENTED 6
+#define TREECC_OPT_TOO_LATE 7
 
 /*
  * Process an option declaration.
  */
-int TreeCCOptionProcess(TreeCCContext *context, char *name, char *value);
+int TreeCCOptionProcess(TreeCCContext *context, char *name, char *value,
+						char *filename, long linenum);
+
+int TreeCCOptionAccepted(int result);
+
+void TreeCCOptionValidate(TreeCCContext *context);
 
 #ifdef	__cplusplus
 };

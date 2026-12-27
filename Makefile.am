@@ -11,12 +11,15 @@ EXTRA_DIST = mkskel-sh
 BUILT_SOURCES = skels.c
 
 libtreecc_a_SOURCES = context.c \
+					  cpp17_decl.c \
+					  cpp17_decl.h \
 					  errors.c \
 					  errors.h \
 					  gen.c \
 					  gen.h \
 					  gen_c.c \
 					  gen_cpp.c \
+					  gen_cpp17.c \
 					  gen_cs.c \
 					  gen_ruby.c \
 					  gen_java.c \

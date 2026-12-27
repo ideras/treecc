@@ -352,7 +352,7 @@ int main(int argc, char *argv[])
 	}
 
 	/* Initialize the input routines */
-	TreeCCOpen(&input, progname, NULL, NULL);
+	TreeCCOpen(&input, progname, NULL, "<command-line>");
 
 	/* Determine the default Java output directory */
 	if(!outputDir)
@@ -435,7 +435,8 @@ int main(int argc, char *argv[])
 		++argv;
 	}
 
-	/* Validate node and operation coverage */
+	/* Validate the options and the node and operation coverage */
+	TreeCCOptionValidate(context);
 	TreeCCNodeValidate(context);
 	TreeCCOperationValidate(context);
 
@@ -528,9 +529,11 @@ static int ExtraOptions(TreeCCContext *context, char **options, int num)
 		{
 			*value++ = '\0';
 		}
-		if(TreeCCOptionProcess(context, name, value) != TREECC_OPT_OK)
+		if(!TreeCCOptionAccepted(
+			   TreeCCOptionProcess(context, name, value,
+								   context->input->filename,
+								   context->input->linenum)))
 		{
-			fprintf(stderr, "%s: unknown option or invalid value\n", name);
 			return 0;
 		}
 	}

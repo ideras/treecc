@@ -295,6 +295,14 @@ int main(int argc, char *argv[])
 			}
 			break;
 
+			case TREECC_TOKEN_LANGLE:
+			case TREECC_TOKEN_RANGLE:
+			case TREECC_TOKEN_CPP_TEXT:
+			{
+				TreeCCDebug(input.linenum, "c++ token: %s", input.text);
+			}
+			break;
+
 			case TREECC_TOKEN_READONLY:
 			{
 				TreeCCDebug(input.linenum, "%%readonly");

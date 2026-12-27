@@ -1,0 +1,2 @@
+%node expression %abstract %typedef
+%option lang = "C++17"

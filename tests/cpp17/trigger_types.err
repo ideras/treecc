@@ -1,0 +1,4 @@
+trigger_types.tc:4: `ptr<expression>' is not a valid trigger type
+trigger_types.tc:5: `const std::string &' is not a valid trigger type
+trigger_types.tc:5: operation `read' has no cases
+trigger_types.tc:4: operation `own' has no cases

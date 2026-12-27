@@ -1,0 +1,22 @@
+%option lang = "C++17"
+%node expression %abstract %typedef
+
+%node intnum expression
+%enum color =
+{
+	red
+}
+
+%operation %virtual std::string to_string(expression *e)
+%operation std::optional<int> Evaluator::value(expression *e)
+%operation std::map<int, int> Evaluator::table(expression *e, std::map<int, int> &env, ::std::string name, const std::string &)
+%operation void adopt([expression *e], ptr<expression> owned, unsigned int)
+%operation int paint([color c]) = {0}
+%operation void each(expression *e, std::function<void(int, int)> f)
+
+to_string(intnum) { return ""; }
+value(intnum) { return 1; }
+table(intnum) { return env; }
+adopt(intnum) { }
+paint(color) { return 1; }
+each(intnum) { }

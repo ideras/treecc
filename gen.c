@@ -44,6 +44,12 @@ void TreeCCGenerate(TreeCCContext *context)
 		}
 		break;
 
+		case TREECC_LANG_CPP17:
+		{
+			TreeCCGenerateCpp17(context);
+		}
+		break;
+
 		case TREECC_LANG_JAVA:
 		{
 			TreeCCGenerateJava(context);

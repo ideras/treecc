@@ -1,0 +1,18 @@
+line 3: %option lang C++17
+line 4: %option ownership shared
+line 5: %option ptr_name owned
+line 6: %option namespace ast
+line 8: %node expression no_parent 6
+/* output.h.  Generated automatically by treecc */
+#ifndef __yy_output_h
+#define __yy_output_h
+
+#include <memory>
+
+namespace ast
+{
+
+template<class T> using owned = std::shared_ptr<T>;
+
+}
+#endif

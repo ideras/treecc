@@ -32,8 +32,10 @@ extern	"C" {
 #ifdef __GNUC__
 	#define	TREECC_ERRFMT(n,m)	\
      	__attribute__ ((__format__ (__printf__, n, m)))
+#define TREECC_NORETURN __attribute__((__noreturn__))
 #else
 	#define	TREECC_ERRFMT(n,m)
+#define TREECC_NORETURN
 #endif
 
 /*
@@ -64,7 +66,7 @@ void TreeCCDebug(long linenum, const char *format, ...)
 /*
  * Abort the program due to out of memory.
  */
-void TreeCCOutOfMemory(TreeCCInput *input);
+void TreeCCOutOfMemory(TreeCCInput *input) TREECC_NORETURN;
 
 #ifdef	__cplusplus
 };

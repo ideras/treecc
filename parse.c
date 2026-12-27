@@ -21,6 +21,7 @@
 #include "parse.h"
 #include "errors.h"
 #include "options.h"
+#include "cpp17_decl.h"
 
 #ifdef	__cplusplus
 extern	"C" {
@@ -166,6 +167,58 @@ static void ParseTypeAndName(TreeCCInput *input, char **type, char **name)
 	*name = last;
 }
 
+static void ParseVariable(TreeCCContext *context, char **type, char **name,
+						  long *linenum)
+{
+	TreeCCInput *input = context->input;
+	TreeCCCpp17Decl decl;
+	if(context->language == TREECC_LANG_CPP17)
+	{
+		decl = TreeCCCpp17ParseVariable(input);
+		*type = decl.type;
+		*name = decl.name;
+		*linenum = decl.linenum;
+	}
+	else
+	{
+		ParseTypeAndName(input, type, name);
+		*linenum = input->linenum;
+	}
+}
+
+static void ParseOperationName(TreeCCContext *context, char **returnType,
+							   char **className, char **name)
+{
+	TreeCCCpp17Decl decl;
+	if(context->language == TREECC_LANG_CPP17)
+	{
+		decl = TreeCCCpp17ParseOperation(context->input);
+		*returnType = decl.type;
+		*className = decl.className;
+		*name = decl.name;
+		if(decl.type)
+		{
+			TreeCCCpp17CheckNodeByValue(context, decl.type,
+										context->input->filename,
+										decl.linenum);
+		}
+	}
+	else
+	{
+		*className = 0;
+		ParseTypeAndName(context->input, returnType, name);
+	}
+}
+
+static int IsParameterStart(TreeCCContext *context)
+{
+	TreeCCToken token = context->input->token;
+	return token == TREECC_TOKEN_IDENTIFIER ||
+		   token == TREECC_TOKEN_LSQUARE ||
+		   (token == TREECC_TOKEN_COLON_COLON &&
+			context->language == TREECC_LANG_CPP17);
+}
+
 /*
  * Parse a node definition.
  *
@@ -185,6 +238,9 @@ static void ParseNode(TreeCCContext *context)
 	char *fieldName;
 	char *fieldType;
 	char *fieldValue;
+	long fieldLinenum;
+
+	context->sawDeclaration = 1;
 
 	/* Skip the "%node" keyword */
 	TreeCCNextToken(input);
@@ -268,7 +324,8 @@ static void ParseNode(TreeCCContext *context)
 				}
 
 				/* Parse the field type and name */
-				ParseTypeAndName(input, &fieldType, &fieldName);
+				ParseVariable(context, &fieldType, &fieldName,
+							  &fieldLinenum);
 				if(fieldType && fieldName)
 				{
 					if(input->token == TREECC_TOKEN_EQUALS)
@@ -290,24 +347,30 @@ static void ParseNode(TreeCCContext *context)
 					{
 						fieldValue = 0;
 					}
+					if(context->language != TREECC_LANG_CPP17)
+					{
+						fieldLinenum = input->linenum;
+					}
 					if(fieldValue && (flags & TREECC_FIELD_NOCREATE) == 0)
 					{
-						TreeCCError(input,
-							"default values can only be specified for "
-							"`%%nocreate' fields");
+						TreeCCErrorOnLine(input, input->filename, fieldLinenum,
+										  "default values can only be specified for "
+										  "`%%nocreate' fields");
 					}
 					TreeCCFieldCreate(context, node, fieldName, fieldType,
-									  fieldValue, flags);
+									  fieldValue, flags, fieldLinenum);
 				}
 				else
 				{
 					if(fieldType)
 					{
-						TreeCCError(input, "field name expected");
+						TreeCCErrorOnLine(input, input->filename, fieldLinenum,
+										  "field name expected");
 					}
 					else
 					{
-						TreeCCError(input, "field declaration expected");
+						TreeCCErrorOnLine(input, input->filename, fieldLinenum,
+										  "field declaration expected");
 					}
 					if(fieldType)
 					{
@@ -403,10 +466,13 @@ static void ParseOperation(TreeCCContext *context)
 	char *paramType;
 	char *paramName;
 	int paramFlags;
+	long paramLinenum;
 	TreeCCOperation *oper;
 	char *filename;
 	long linenum;
 	TreeCCNode *typeNode;
+
+	context->sawDeclaration = 1;
 
 	/* Skip the "%operation" keyword */
 	TreeCCNextToken(input);
@@ -443,7 +509,7 @@ static void ParseOperation(TreeCCContext *context)
 	}
 
 	/* Parse the return type and name of the operation */
-	ParseTypeAndName(input, &returnType, &name);
+	ParseOperationName(context, &returnType, &className, &name);
 	filename = input->filename;
 	linenum = input->linenum;
 	if(!returnType || !name)
@@ -464,6 +530,10 @@ static void ParseOperation(TreeCCContext *context)
 		{
 			free(name);
 		}
+		if(className)
+		{
+			free(className);
+		}
 		return;
 	}
 
@@ -482,10 +552,6 @@ static void ParseOperation(TreeCCContext *context)
 		}
 		name = TreeCCValue(input);
 		TreeCCNextToken(input);
-	}
-	else
-	{
-		className = 0;
 	}
 
 	/* If the operation is non-virtual, and the language is C#,
@@ -511,20 +577,19 @@ static void ParseOperation(TreeCCContext *context)
 	if(input->token == TREECC_TOKEN_LPAREN)
 	{
 		TreeCCNextToken(input);
-		while(input->token == TREECC_TOKEN_IDENTIFIER ||
-		      input->token == TREECC_TOKEN_LSQUARE)
+		while(IsParameterStart(context))
 		{
 			/* Parse the parameter information */
-			if(input->token == TREECC_TOKEN_IDENTIFIER)
+			if(input->token != TREECC_TOKEN_LSQUARE)
 			{
 				paramFlags = 0;
-				ParseTypeAndName(input, &paramType, &paramName);
+				ParseVariable(context, &paramType, &paramName, &paramLinenum);
 			}
 			else
 			{
 				paramFlags = TREECC_PARAM_TRIGGER;
 				TreeCCNextToken(input);
-				ParseTypeAndName(input, &paramType, &paramName);
+				ParseVariable(context, &paramType, &paramName, &paramLinenum);
 				if(input->token == TREECC_TOKEN_RSQUARE)
 				{
 					TreeCCNextToken(input);
@@ -571,6 +636,11 @@ static void ParseOperation(TreeCCContext *context)
 					params = newParam;
 				}
 				lastParam = newParam;
+				if(context->language == TREECC_LANG_CPP17)
+				{
+					TreeCCCpp17CheckNodeByValue(context, paramType,
+												input->filename, paramLinenum);
+				}
 				if((paramFlags & TREECC_PARAM_TRIGGER) != 0)
 				{
 					if((typeNode = TreeCCNodeFindByType(context, paramType))
@@ -591,8 +661,7 @@ static void ParseOperation(TreeCCContext *context)
 			if(input->token == TREECC_TOKEN_COMMA)
 			{
 				TreeCCNextToken(input);
-				if(input->token != TREECC_TOKEN_IDENTIFIER &&
-				   input->token != TREECC_TOKEN_LSQUARE)
+				if(!IsParameterStart(context))
 				{
 					TreeCCError(input, "parameter declaration expected");
 				}
@@ -635,6 +704,7 @@ static void ParseOperation(TreeCCContext *context)
 	{
 		defValue = 0;
 		if((flags & TREECC_OPER_VIRTUAL) == 0 &&
+		   context->language != TREECC_LANG_CPP17 &&
 		   strcmp(returnType, "void") != 0)
 		{
 			TreeCCError(input, "default value required");
@@ -1028,27 +1098,7 @@ static void ParseOption(TreeCCContext *context)
 	}
 
 	/* Process the option */
-	optValue = TreeCCOptionProcess(context, name, value);
-	if(optValue == TREECC_OPT_UNKNOWN)
-	{
-		TreeCCErrorOnLine(input, filename, linenum,
-						  "unknown option `%s'", name);
-	}
-	else if(optValue == TREECC_OPT_INVALID_VALUE)
-	{
-		TreeCCErrorOnLine(input, filename, linenum,
-						  "invalid value for option `%s'", name);
-	}
-	else if(optValue == TREECC_OPT_NEED_VALUE)
-	{
-		TreeCCErrorOnLine(input, filename, linenum,
-						  "option `%s' requires a value", name);
-	}
-	else if(optValue == TREECC_OPT_NO_VALUE)
-	{
-		TreeCCErrorOnLine(input, filename, linenum,
-						  "option `%s' does not take a value", name);
-	}
+	optValue = TreeCCOptionProcess(context, name, value, filename, linenum);
 
 	/* Clean up the memory that we used */
 	free(name);
@@ -1070,6 +1120,8 @@ static void ParseEnum(TreeCCContext *context)
 	char *name;
 	TreeCCNode *node;
 	int sawValue;
+
+	context->sawDeclaration = 1;
 
 	/* Skip the "%enum" keyword */
 	TreeCCNextToken(input);
@@ -1437,6 +1489,9 @@ void TreeCCParse(TreeCCContext *context)
 			case TREECC_TOKEN_INLINE:
 			case TREECC_TOKEN_SPLIT:
 			case TREECC_TOKEN_READONLY:
+			case TREECC_TOKEN_LANGLE:
+			case TREECC_TOKEN_RANGLE:
+			case TREECC_TOKEN_CPP_TEXT:
 			{
 				/* This token is not valid here */
 				TreeCCError(context->input, "declaration expected");

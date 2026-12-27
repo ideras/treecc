@@ -20,12 +20,12 @@ set(INPUT_TESTS
 
 set(PARSE_TESTS
     parse1 parse2 parse3 parse4 parse5
-    parse6 parse7 parse8 parse9 parse10
+    parse6 parse7 parse8 parse9 parse10 parse11 parse12
 )
 
 set(OUTPUT_TESTS
     output1 output2 output3 output4 output5 output6 output7 output8 output9 output10
-    output11 output12 output13 output14 output15 output16 output17 output18
+    output11 output12 output13 output14 output15 output16 output17 output18 output19
 )
 
 foreach(test ${INPUT_TESTS})
@@ -72,5 +72,14 @@ add_test(
     COMMAND ${CMAKE_COMMAND} -E env
         srcdir=${CMAKE_CURRENT_SOURCE_DIR}
         ${CMAKE_CURRENT_SOURCE_DIR}/run_tests
+    WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}
+)
+
+add_test(
+    NAME cpp17
+    COMMAND ${CMAKE_COMMAND} -E env
+        srcdir=${CMAKE_CURRENT_SOURCE_DIR}
+        TREECC=$<TARGET_FILE:treecc>
+        ${CMAKE_CURRENT_SOURCE_DIR}/cpp17/run_tests
     WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}
 )

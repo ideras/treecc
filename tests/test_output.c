@@ -19,6 +19,7 @@
  */
 
 #include "parse.h"
+#include "options.h"
 #include "gen.h"
 
 #ifdef	__cplusplus
@@ -77,7 +78,8 @@ int main(int argc, char *argv[])
 	/* Parse the contents of the input stream */
 	TreeCCParse(context);
 
-	/* Validate the node hierarchy and the operations */
+	/* Validate the options, the node hierarchy and the operations */
+	TreeCCOptionValidate(context);
 	TreeCCNodeValidate(context);
 	TreeCCOperationValidate(context);
 

@@ -1,0 +1,10 @@
+%option block_size = "100"
+%option virtual_factory
+%option lang = "C++17"
+%option no_reentrant
+%option allocator
+%option no_allocator
+%option gc_allocator
+%option abstract_factory
+%node expression %abstract %typedef
+%option block_size = "200"

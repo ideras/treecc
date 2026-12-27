@@ -1,0 +1,6 @@
+node_by_value.tc:16: node type `expression' cannot be used by value; use `ptr<expression>' or `expression *'
+node_by_value.tc:18: node type `expression' cannot be used by value; use `ptr<expression>' or `expression *'
+node_by_value.tc:19: node type `expression' cannot be used by value; use `ptr<expression>' or `expression *'
+node_by_value.tc:7: node type `expression' cannot be used by value; use `ptr<expression>' or `expression *'
+node_by_value.tc:8: node type `intnum' cannot be used by value; use `ptr<intnum>' or `intnum *'
+node_by_value.tc:11: node type `intnum' cannot be used by value; use `ptr<intnum>' or `intnum *'

@@ -1,0 +1,7 @@
+%enum color =
+{
+	red,
+	green
+}
+
+%option lang = "C++17"

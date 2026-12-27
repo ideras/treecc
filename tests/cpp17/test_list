@@ -1,0 +1,20 @@
+accept lang_option
+accept lang_command_line -O lang=C++17
+accept lang_command_line -O lang=C++17 -O ownership=shared -O ptr_name=owned
+reject lang_after_node
+reject lang_after_enum
+reject lang_changed_after_node
+reject unsupported_options
+reject unsupported_command_line -O block_size=100
+reject ownership_other_language
+reject ownership_values
+reject arena_command_line -O lang=C++17 -O ownership=arena
+accept field_types
+accept operation_types
+reject node_by_value
+reject c_arrays
+reject function_declarators
+reject incomplete_fields
+reject incomplete_operations
+reject missing_operation_names
+reject trigger_types

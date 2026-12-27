@@ -68,6 +68,9 @@ typedef enum
 	TREECC_TOKEN_COMMON,
 	TREECC_TOKEN_INCLUDE,
 	TREECC_TOKEN_READONLY,
+	TREECC_TOKEN_LANGLE,
+	TREECC_TOKEN_RANGLE,
+	TREECC_TOKEN_CPP_TEXT,
 
 } TreeCCToken;
 
@@ -88,9 +91,20 @@ typedef struct
 	int				sawEOF;
 	int				parseLiteral;
 	int				readOnly;
+	int cppTokens;
+	int precededBySpace;
 	char			buffer[TREECC_BUFSIZ];
 
 } TreeCCInput;
+
+/*
+ * Determine if a character looks like part of an identifier.
+ */
+#define TREECC_IS_START_IDENT(ch) (((ch) >= 'A' && (ch) <= 'Z') || \
+								   ((ch) >= 'a' && (ch) <= 'z') || \
+								   (ch) == '_')
+#define TREECC_IS_IDENT(ch) (TREECC_IS_START_IDENT(ch) || \
+							 ((ch) >= '0' && (ch) <= '9'))
 
 /*
  * Open an input stream.

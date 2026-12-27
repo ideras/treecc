@@ -1,0 +1,6 @@
+%option lang = "C++17"
+%node expression %abstract %typedef
+
+%operation std::string(expression *e)
+
+%operation unsigned int(expression *e)
