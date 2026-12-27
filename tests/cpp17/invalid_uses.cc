@@ -1,9 +1,19 @@
 #include "invalid_uses.h"
 
+class hand_written : public intnum
+{
+  public:
+	explicit hand_written(const YYNODESTATE &state)
+		: intnum(state, 1)
+	{
+	}
+};
+
 void use(YYNODESTATE &state, intnum &node)
 {
 	ptr<intnum> created = state.intnumCreate(node.num);
 	created->num = 0;
+	hand_written(state).as<intnum>()->num = 0;
 #ifdef COPY_NODE
 	intnum copy(node);
 #endif
@@ -18,5 +28,8 @@ void use(YYNODESTATE &state, intnum &node)
 #endif
 #ifdef CREATE_ABSTRACT_NODE
 	state.expressionCreate();
+#endif
+#ifdef CAST_TO_HAND_WRITTEN_NODE
+	created->as<hand_written>()->num = 0;
 #endif
 }

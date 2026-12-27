@@ -111,6 +111,14 @@ run_shared()
 	run_program "$@" -O ownership=shared
 }
 
+without_rtti()
+{
+	(
+		COMPILER="$COMPILER -fno-rtti -fno-sanitize=vptr"
+		"$@"
+	)
+}
+
 fails_to_compile()
 {
 	accept "$1" || return 1
@@ -143,7 +151,7 @@ reports_case_errors()
 needs_compiler()
 {
 	case $1 in
-		run*|fails_to_compile|reports_case_errors) return 0 ;;
+		run*|without_rtti|fails_to_compile|reports_case_errors) return 0 ;;
 		*) return 1 ;;
 	esac
 }

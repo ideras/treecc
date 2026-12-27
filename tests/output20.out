@@ -26,6 +26,7 @@ line 28: %case intnum show
 
 #include <memory>
 #include <string>
+#include <type_traits>
 #include <utility>
 
 template<class T> using ptr = std::unique_ptr<T>;
@@ -35,6 +36,10 @@ class intnum;
 
 inline constexpr int expression_kind = 4;
 inline constexpr int intnum_kind = 5;
+
+template<class T> struct yy_kind_of;
+template<> struct yy_kind_of<expression> : std::integral_constant<int, expression_kind> {};
+template<> struct yy_kind_of<intnum> : std::integral_constant<int, intnum_kind> {};
 
 enum class color
 {
@@ -65,12 +70,12 @@ public:
 
 	template<class T> T *as()
 	{
-		return dynamic_cast<T *>(this);
+		return isA(yy_kind_of<std::remove_cv_t<T>>::value) ? static_cast<T *>(this) : nullptr;
 	}
 
 	template<class T> const T *as() const
 	{
-		return dynamic_cast<const T *>(this);
+		return isA(yy_kind_of<std::remove_cv_t<T>>::value) ? static_cast<const T *>(this) : nullptr;
 	}
 
 	virtual int size() = 0;

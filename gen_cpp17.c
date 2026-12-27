@@ -30,11 +30,13 @@ extern "C" {
 
 #define FIRST_INITIALIZER "\n\t: "
 #define NEXT_INITIALIZER ",\n\t  "
+#define KIND_TRAIT "yy_kind_of"
 
 static void WriteHeaderStart(TreeCCStream *stream)
 {
 	TreeCCStreamHeaderTop(stream);
-	TreeCCStreamPrint(stream, "\n#include <memory>\n#include <string>\n#include <utility>\n\n");
+	TreeCCStreamPrint(stream, "\n#include <memory>\n#include <string>\n"
+							  "#include <type_traits>\n#include <utility>\n\n");
 }
 
 static void WriteSourceStart(TreeCCContext *context, TreeCCStream *stream)
@@ -162,6 +164,17 @@ static void DefineKind(TreeCCContext *context, TreeCCNode *node)
 	}
 }
 
+static void MapTypeToKind(TreeCCContext *context, TreeCCNode *node)
+{
+	if(IsClass(node))
+	{
+		TreeCCStreamPrint(CommonHeader(context),
+						  "template<> struct %s<%s> : "
+						  "std::integral_constant<int, %s_kind> {};\n",
+						  KIND_TRAIT, node->name, node->name);
+	}
+}
+
 static void DefineEnum(TreeCCContext *context, TreeCCNode *node)
 {
 	TreeCCStream *stream = CommonHeader(context);
@@ -277,12 +290,21 @@ static void DeclareLocationMethods(TreeCCStream *stream)
 	TreeCCStreamPrint(stream, "\tvoid setLinenum(long linenum);\n\n");
 }
 
+static void DefineCast(TreeCCStream *stream, const char *resultQualifier,
+					   const char *methodQualifier)
+{
+	TreeCCStreamPrint(stream, "\ttemplate<class T> %sT *as()%s\n\t{\n",
+					  resultQualifier, methodQualifier);
+	TreeCCStreamPrint(stream, "\t\treturn isA(%s<std::remove_cv_t<T>>::value) "
+							  "? static_cast<%sT *>(this) : nullptr;\n\t}\n",
+					  KIND_TRAIT, resultQualifier);
+}
+
 static void DefineCasts(TreeCCStream *stream)
 {
-	TreeCCStreamPrint(stream, "\ttemplate<class T> T *as()\n");
-	TreeCCStreamPrint(stream, "\t{\n\t\treturn dynamic_cast<T *>(this);\n\t}\n\n");
-	TreeCCStreamPrint(stream, "\ttemplate<class T> const T *as() const\n");
-	TreeCCStreamPrint(stream, "\t{\n\t\treturn dynamic_cast<const T *>(this);\n\t}\n");
+	DefineCast(stream, "", "");
+	TreeCCStreamPrint(stream, "\n");
+	DefineCast(stream, "const ", " const");
 }
 
 static void DeclareRootMethods(TreeCCContext *context, TreeCCStream *stream,
@@ -560,6 +582,8 @@ static void GenerateCommonHeader(TreeCCContext *context)
 	TreeCCNodeVisitAll(context, DeclareClassName);
 	TreeCCStreamPrint(stream, "\n");
 	TreeCCNodeVisitAll(context, DefineKind);
+	TreeCCStreamPrint(stream, "\ntemplate<class T> struct %s;\n", KIND_TRAIT);
+	TreeCCNodeVisitAll(context, MapTypeToKind);
 	TreeCCStreamPrint(stream, "\n");
 	TreeCCNodeVisitAll(context, DefineEnum);
 	DeclareStateType(context, stream);
