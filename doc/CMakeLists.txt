@@ -21,7 +21,6 @@ set(EXTRA_DOCS
     extending.txt
     essay.html
     binary_readme.txt
-    texinfo.tex
 )
 
 install(FILES ${EXTRA_DOCS}
