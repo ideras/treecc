@@ -57,6 +57,14 @@ add_sanitizers()
 	fi
 }
 
+find_leak_detection()
+{
+	LEAK_DETECTION=1
+	if ! ASAN_OPTIONS=detect_leaks=1 "$WORK/probe" >/dev/null 2>&1 ; then
+		LEAK_DETECTION=0
+	fi
+}
+
 run_treecc()
 {
 	NAME=$1
@@ -97,7 +105,7 @@ run_program()
 {
 	accept "$@" &&
 		compile_case -o "$JOB/program" "$JOB"/out/*.cc "$CASES/$1.cc" &&
-		ASAN_OPTIONS=detect_leaks=1 "$JOB/program" >"$JOB/output" &&
+		ASAN_OPTIONS=detect_leaks=$LEAK_DETECTION "$JOB/program" >"$JOB/output" &&
 		diff "$CASES/$1.out" "$JOB/output"
 }
 
@@ -219,6 +227,7 @@ report_jobs()
 COMPILER=
 if find_compiler ; then
 	add_sanitizers
+	find_leak_detection
 fi
 
 list_jobs >"$WORK/jobs"
