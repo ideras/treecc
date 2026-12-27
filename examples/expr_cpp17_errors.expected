@@ -1,0 +1,11 @@
+2 = 2
+expr_cpp17_errors.in:2: division by zero or integer overflow
+expr_cpp17_errors.in:3: division by zero or integer overflow
+expr_cpp17_errors.in:4: undefined variable 'total'
+expr_cpp17_errors.in:5: division by zero or integer overflow
+expr_cpp17_errors.in:6: division by zero or integer overflow
+expr_cpp17_errors.in:7: value out of range for int
+expr_cpp17_errors.in:8: division by zero or integer overflow
+5 = 5
+expr_cpp17_errors.in:11: undefined variable 'total'
+4 = 4

@@ -1,4 +1,31 @@
 
+0.3.11 (not released yet)
+
+	* Add the "C++17" output language, selected with
+	  %option lang = "C++17".  Fields and operations can use any C++
+	  type, nodes are created through an explicit state object, and
+	  their destructors run normally.  The output of the existing
+	  languages, including "C++", does not change.
+	* Add the "ownership" option for C++17.  It chooses whether an owned
+	  child, written "ptr<T>", is a std::unique_ptr or a std::shared_ptr.
+	* Add the "ptr_name" option for C++17, which renames "ptr".
+	* Add the "kind_type" option for C++17, which renames "Kind", the
+	  enum class that lists the kinds of nodes.
+	* Options that keep their value ("prefix", "state_type", "namespace"
+	  and "base_type") can now be set from the command-line with "-O".
+	* Add a chapter about C++17 to the manual.
+	* treecc now fails, and writes no output files, when there is an error
+	  in a file read with %include or in any input file on the
+	  command-line.  Previously only errors in the last input file made
+	  it fail.
+	* "%include %readonly" now protects the files that the included file
+	  names with %header and %output.  If their contents would change,
+	  treecc keeps them and fails.  Previously %readonly was ignored.
+	  The class files of the Java target are named after nodes, so they
+	  are not protected.
+	* Fix a crash after an operation with several triggers names a
+	  trigger type that does not exist.
+
 0.3.10 (3 March 2007)
 
 	* Fix build system (Robert Schwebel) 

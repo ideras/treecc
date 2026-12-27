@@ -68,6 +68,9 @@ typedef enum
 	TREECC_TOKEN_COMMON,
 	TREECC_TOKEN_INCLUDE,
 	TREECC_TOKEN_READONLY,
+	TREECC_TOKEN_LANGLE,
+	TREECC_TOKEN_RANGLE,
+	TREECC_TOKEN_CPP_TEXT,
 
 } TreeCCToken;
 
@@ -84,19 +87,32 @@ typedef struct
 	char		   *filename;
 	long			linenum;
 	long			nextline;
-	int				errors;
+	int *errors;
 	int				sawEOF;
 	int				parseLiteral;
 	int				readOnly;
+	int cppCode;
+	int cppTokens;
+	int precededBySpace;
 	char			buffer[TREECC_BUFSIZ];
 
 } TreeCCInput;
 
 /*
- * Open an input stream.
+ * Determine if a character looks like part of an identifier.
+ */
+#define TREECC_IS_START_IDENT(ch) (((ch) >= 'A' && (ch) <= 'Z') || \
+								   ((ch) >= 'a' && (ch) <= 'z') || \
+								   (ch) == '_')
+#define TREECC_IS_IDENT(ch) (TREECC_IS_START_IDENT(ch) || \
+							 ((ch) >= '0' && (ch) <= '9'))
+
+/*
+ * Open an input stream.  Reporting an error on it sets "*errors", which
+ * all inputs of one run share.
  */
 void TreeCCOpen(TreeCCInput *input, char *progname,
-				FILE *stream, char *filename);
+				FILE *stream, char *filename, int *errors);
 
 /*
  * Close an input stream.

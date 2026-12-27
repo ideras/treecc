@@ -11,12 +11,17 @@ EXTRA_DIST = mkskel-sh
 BUILT_SOURCES = skels.c
 
 libtreecc_a_SOURCES = context.c \
+					  cpp17_decl.c \
+					  cpp17_decl.h \
 					  errors.c \
 					  errors.h \
 					  gen.c \
 					  gen.h \
 					  gen_c.c \
 					  gen_cpp.c \
+					  gen_cpp17.c \
+					  gen_cpp17.h \
+					  gen_cpp17_oper.c \
 					  gen_cs.c \
 					  gen_ruby.c \
 					  gen_java.c \
@@ -42,6 +47,8 @@ SKELETON_FILES = $(top_srcdir)/etc/c_skel.c \
 				 $(top_srcdir)/etc/c_skel.h \
 				 $(top_srcdir)/etc/cpp_skel.cc \
 				 $(top_srcdir)/etc/cpp_skel.h \
+				 $(top_srcdir)/etc/cpp17_skel.cc \
+				 $(top_srcdir)/etc/cpp17_skel.h \
 				 $(top_srcdir)/etc/c_gc_skel.h \
 				 $(top_srcdir)/etc/c_gc_skel.c \
 				 $(top_srcdir)/etc/cpp_gc_skel.h \

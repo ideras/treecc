@@ -44,6 +44,11 @@ If you wish to install treecc somewhere other than the default prefix
 where "PREFIX" is the full pathname of the directory where you want to
 install the program.
 
+The "examples" directory contains a calculator for several output languages.
+The C++17 version is built, and run by "make check", only if Bison 3.2 or
+later, Flex and a C++17 compiler are installed.  Treecc itself needs none of
+them: a C compiler is enough.
+
 If you want to add a new output language, see "doc/extending.txt".
 
 Copyright Considerations

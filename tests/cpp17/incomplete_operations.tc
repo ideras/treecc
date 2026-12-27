@@ -1,0 +1,8 @@
+%option lang = "C++17"
+%node expression %abstract %typedef
+
+%operation %virtual void ns::Printer::print(expression *e)
+%operation %virtual void show(expression *e, std::vector<int x)
+
+print(expression) { }
+show(expression) { }

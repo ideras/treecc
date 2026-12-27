@@ -1,0 +1,111 @@
+%option lang = "C++17"
+
+%decls %{
+#include <string>
+%}
+
+%{
+#include "trigger_combinations.h"
+%}
+
+%enum operator_code =
+{
+	add,
+	divide
+}
+
+%node type_node %abstract %typedef
+
+%node extension_type type_node %abstract
+
+%node int_type type_node =
+{
+	int bits;
+}
+
+%node float_type type_node
+
+%operation std::string coerce([type_node *left], [type_node *right], ptr<type_node> wanted) = {"none"}
+
+coerce(int_type, int_type) { return "int" + std::to_string(left->bits + right->bits) + wanted->getKindName(); }
+
+coerce(int_type, float_type), coerce(float_type, int_type) { return "mixed"; }
+
+coerce(type_node, type_node) { return "float"; }
+
+%operation %split std::string coerce_split([type_node *], int &calls, [type_node *], ptr<type_node> wanted)
+
+coerce_split(int_type, int_type) { return "int" + std::to_string(P1__->bits + P2__->bits + ++calls); }
+
+coerce_split(type_node, type_node)
+{
+	++calls;
+	return wanted->getKindName();
+}
+
+%operation %inline ptr<type_node> result_type([operator_code op], [type_node *left], ptr<type_node> kept, int &calls)
+
+result_type(add, type_node)
+{
+	++calls;
+	return kept;
+}
+
+result_type(divide, int_type)
+{
+	left->bits += 1;
+	return ptr<type_node>();
+}
+
+result_type(operator_code, type_node) { return kept; }
+
+%operation %inline %split void Trace::visit([type_node *left], [operator_code], std::string &trace, ptr<type_node> unused)
+
+visit(int_type, add)
+{
+	trace += "int add ";
+}
+
+visit(type_node, operator_code) { trace += left->getKindName(); }
+
+%operation %inline %split int rank([operator_code left], [operator_code right], [type_node *type]) = {-1}
+
+rank(add, add, type_node) { return 1; }
+
+rank(add, divide, int_type) { return type->bits; }
+
+rank(operator_code, operator_code, type_node) { return 2; }
+
+%operation %inline int bits(type_node *type) = {0}
+
+bits(int_type) { return type->bits; }
+
+bits(type_node) { return 64; }
+
+%operation %inline void clear(type_node *type, int unused)
+
+clear(int_type) { type->bits = 0; }
+
+clear(type_node) { }
+
+%operation %inline int version()
+
+version() { return 17; }
+
+%operation %split const char *pair([type_node *left], [type_node *right]) = {"none"}
+
+pair(int_type, type_node) { return "int first"; }
+
+pair(float_type, float_type) { return "both float"; }
+
+pair(float_type, int_type) { return "int last"; }
+
+%operation int same([type_node *left], [type_node *right]) = {0}
+
+same(int_type, int_type) { return 1; }
+
+same(float_type, float_type) { return 2; }
+
+same(int_type, float_type), same(float_type, int_type) { return 3; }
+
+same(type_node, type_node) { return 4; }

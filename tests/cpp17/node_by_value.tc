@@ -1,0 +1,23 @@
+%option lang = "C++17"
+%node expression %abstract %typedef
+
+%node holder expression =
+{
+	std::string name;
+	expression child;
+	const intnum
+		number
+		;
+	%nocreate intnum later = {
+		intnum()
+	};
+}
+%node intnum expression
+%operation %virtual expression copy(expression *e)
+%operation %virtual void take(expression *e, int count,
+	expression other)
+%operation %virtual void visit(expression e)
+
+copy(expression) { }
+take(expression) { }
+visit(expression) { }

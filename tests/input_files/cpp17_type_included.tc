@@ -1,0 +1,5 @@
+%node expression %abstract %typedef
+%node pair expression =
+{
+	int values[2];
+}

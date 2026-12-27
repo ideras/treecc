@@ -1,0 +1,3 @@
+incomplete_operations.tc:4: operation class name must be a single identifier
+incomplete_operations.tc:5: `<' is never closed
+incomplete_operations.tc:5: parameter declaration expected

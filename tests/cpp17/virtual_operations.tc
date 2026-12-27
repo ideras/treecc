@@ -1,0 +1,110 @@
+%option lang = "C++17"
+
+%decls %{
+#include <functional>
+#include <map>
+#include <optional>
+#include <string>
+#include <vector>
+
+using environment = std::map<std::string, int>;
+%}
+
+%{
+#include "virtual_operations.h"
+%}
+
+%node expression %abstract %typedef
+
+%node binary expression %abstract =
+{
+	ptr<expression> left;
+	ptr<expression> right;
+}
+
+%node plus binary
+
+%node minus binary
+
+%node intnum expression =
+{
+	int num;
+}
+
+%node variable expression =
+{
+	std::string name;
+}
+
+%operation %virtual std::string to_string(expression *e)
+
+to_string(plus) { return "(" + e->left->to_string() + " + " + e->right->to_string() + ")"; }
+
+to_string(minus)
+{
+	return "(" + e->left->to_string() + " - " + e->right->to_string() + ")";
+}
+
+to_string(intnum)
+{
+	return std::to_string(e->num);
+}
+
+to_string(variable)
+{
+	return e->name;
+}
+
+%operation %virtual std::optional<int> value(expression *, const environment &names)
+
+value(expression)
+{
+	return std::nullopt;
+}
+
+value(intnum)
+{
+	return num;
+}
+
+value(variable)
+{
+	auto found = names.find(name);
+	return found == names.end() ? std::nullopt : std::optional<int>(found->second);
+}
+
+%operation %virtual ptr<expression> put_left(expression *this, ptr<expression> child, int)
+
+put_left(expression)
+{
+	return child;
+}
+
+put_left(binary)
+{
+	std::swap(left, child);
+	return child;
+}
+
+%operation %virtual void collect(expression *e, std::vector<std::string> &names)
+
+collect(expression)
+{
+}
+
+collect(binary)
+{
+	e->left->collect(names);
+	e->right->collect(names);
+}
+
+collect(variable)
+{
+	names.push_back(e->name);
+}
+
+%operation %virtual bool commutes(binary *e)
+
+commutes(binary) { return false; }
+
+commutes(plus) { return true; }

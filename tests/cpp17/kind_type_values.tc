@@ -1,0 +1,5 @@
+%option lang = "C++17"
+%option kind_type = "not a name"
+%option kind_type = ""
+%option kind_type
+%node expression %abstract %typedef

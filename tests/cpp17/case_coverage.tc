@@ -1,0 +1,29 @@
+%option lang = "C++17"
+
+%enum color =
+{
+	red,
+	green
+}
+
+%node expression %abstract %typedef
+
+%node plus expression
+
+%node intnum expression
+
+%operation %virtual int size(expression *e)
+
+size(plus) { return 2; }
+
+%operation int depth(expression *e)
+
+depth(expression) { return 1; }
+
+depth(expression) { return 2; }
+
+%operation int paint([color c], [expression *e])
+
+paint(red, expression) { return 1; }
+
+paint(green, plus) { return 2; }

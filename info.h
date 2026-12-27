@@ -37,11 +37,13 @@ typedef struct _tagTreeCCParam			TreeCCParam;
 typedef struct _tagTreeCCVirtual		TreeCCVirtual;
 typedef struct _tagTreeCCTrigger		TreeCCTrigger;
 typedef struct _tagTreeCCOperationCase	TreeCCOperationCase;
+typedef struct _tagTreeCCOptionUse TreeCCOptionUse;
 
 /*
  * Field definition flags.
  */
 #define	TREECC_FIELD_NOCREATE		1
+#define TREECC_FIELD_MUTABLE 2
 
 /*
  * Node definition flags.
@@ -76,6 +78,10 @@ typedef struct _tagTreeCCOperationCase	TreeCCOperationCase;
 #define	TREECC_LANG_RUBY			4
 #define	TREECC_LANG_PHP				5
 #define	TREECC_LANG_PYTHON			6
+#define TREECC_LANG_CPP17 7
+
+#define TREECC_OWNERSHIP_UNIQUE 0
+#define TREECC_OWNERSHIP_SHARED 1
 
 /*
  * Information that is stored about a field.
@@ -130,6 +136,7 @@ struct _tagTreeCCOperation
 	char		   *filename;	/* File where the operation is declared */
 	long			linenum;	/* Line where the operation is declared */
 	TreeCCOperation *nextHash;	/* Next in the operation hash table */
+	TreeCCOperation *nextDeclared;
 	TreeCCOperationCase *firstCase; /* First case associated with operation */
 	TreeCCOperationCase *lastCase;  /* Last case associated with operation */
 	TreeCCOperationCase **sortedCases; /* Cases sorted for non-virtual ops */
@@ -193,6 +200,15 @@ struct _tagTreeCCOperationCase
 
 };
 
+struct _tagTreeCCOptionUse
+{
+	const char *name;
+	int languages;
+	char *filename;
+	long linenum;
+	TreeCCOptionUse *next;
+};
+
 /*
  * Context object that stores all definitions parsed from the input.
  */
@@ -229,6 +245,7 @@ typedef struct _tagTreeCCContext
 	int				internal_access : 1; /* Use "internal" classes in C# */
 	int				use_allocator : 1;	/* Use the skeleton allocator */
 	int				use_gc_allocator : 1; /* Use the libgc allocator */
+	int sawDeclaration;
 
 	/* String to use to replace "yy" in output files */
 	char		   *yy_replacement;
@@ -253,6 +270,18 @@ typedef struct _tagTreeCCContext
 
 	/* name of the base type which is what %typedef expands to */
 	char		   *baseType;
+
+	int ownership;
+
+	char *ptr_name;
+
+	char *kind_type;
+
+	TreeCCOperation *firstOperation;
+	TreeCCOperation *lastOperation;
+
+	TreeCCOptionUse *firstOptionUse;
+	TreeCCOptionUse *lastOptionUse;
 
 } TreeCCContext;
 
@@ -352,7 +381,8 @@ int TreeCCNodeAssignPositions(TreeCCNode *node);
  * Create a new field definition and add it to a node.
  */
 void TreeCCFieldCreate(TreeCCContext *context, TreeCCNode *node,
-					   char *name, char *type, char *value, int flags);
+					   char *name, char *type, char *value, int flags,
+					   long linenum);
 
 /*
  * Free an operation.

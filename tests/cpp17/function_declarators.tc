@@ -1,0 +1,8 @@
+%option lang = "C++17"
+%node expression %abstract %typedef
+
+%node holder expression =
+{
+	int (*callback)(int);
+	std::string name;
+}

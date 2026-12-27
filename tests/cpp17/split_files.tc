@@ -1,0 +1,71 @@
+%option lang = "C++17"
+%option namespace = ast
+%option state_type = context
+%option ptr_name = owned
+%option base_type = printable
+%option kind_type = node_kind
+%option base = "100"
+
+%header "split_common.h"
+%output "split_common.cc"
+
+%decls %{
+#include "printable.h"
+%}
+
+%{
+#include "split_statements.h"
+#include <algorithm>
+%}
+
+%enum operator_code =
+{
+	add
+}
+
+%node expression %abstract %typedef
+
+%node intnum expression =
+{
+	int num;
+}
+
+%operation int measure::depth(expression *e)
+
+depth(intnum) { return 1; }
+
+%operation %virtual owned<expression> simplify(expression *e, context &state) = {nullptr}
+
+simplify(expression) { return nullptr; }
+
+%header "split_statements.h"
+%output "split_statements.cc"
+
+%decls %{
+#include "split_common.h"
+%}
+
+%{
+#include "split_statements.h"
+%}
+
+%node binary expression =
+{
+	operator_code code;
+	owned<expression> left;
+	owned<expression> right;
+}
+
+simplify(binary)
+{
+	int sum = measure::total(e);
+	return state.intnumCreate(sum);
+}
+
+depth(binary) { return 1 + std::max(measure::depth(e->left.get()), measure::depth(e->right.get())); }
+
+%operation int measure::total(expression *e)
+
+total(intnum) { return e->num; }
+
+total(binary) { return measure::total(e->left.get()) + measure::total(e->right.get()); }

@@ -49,6 +49,8 @@ set(SKELETON_FILES
     ${CMAKE_CURRENT_SOURCE_DIR}/etc/c_skel.h
     ${CMAKE_CURRENT_SOURCE_DIR}/etc/cpp_skel.cc
     ${CMAKE_CURRENT_SOURCE_DIR}/etc/cpp_skel.h
+    ${CMAKE_CURRENT_SOURCE_DIR}/etc/cpp17_skel.cc
+    ${CMAKE_CURRENT_SOURCE_DIR}/etc/cpp17_skel.h
     ${CMAKE_CURRENT_SOURCE_DIR}/etc/c_gc_skel.h
     ${CMAKE_CURRENT_SOURCE_DIR}/etc/c_gc_skel.c
     ${CMAKE_CURRENT_SOURCE_DIR}/etc/cpp_gc_skel.h
@@ -61,10 +63,13 @@ set_source_files_properties(${SKELETON_SOURCE_FILE} PROPERTIES GENERATED TRUE)
 
 set(LIBTREECC_SOURCES
     context.c
+    cpp17_decl.c
     errors.c
     gen.c
     gen_c.c
     gen_cpp.c
+    gen_cpp17.c
+    gen_cpp17_oper.c
     gen_cs.c
     gen_ruby.c
     gen_java.c
@@ -82,8 +87,10 @@ set(LIBTREECC_SOURCES
 )
 
 set(LIBTREECC_HEADERS
+    cpp17_decl.h
     errors.h
     gen.h
+    gen_cpp17.h
     info.h
     input.h
     options.h
@@ -111,14 +118,15 @@ include(GNUInstallDirs)
 install(TARGETS treecc DESTINATION ${CMAKE_INSTALL_BINDIR})
 install(FILES ${LIBTREECC_HEADERS} DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}/treecc)
 install(TARGETS treecc_static DESTINATION ${CMAKE_INSTALL_LIBDIR})
+install(FILES COPYING DESTINATION ${CMAKE_INSTALL_DOCDIR})
 
 install(FILES ${SKELETON_FILES} DESTINATION ${CMAKE_INSTALL_DATADIR}/treecc/skels)
 
 add_subdirectory(etc)
 add_subdirectory(doc)
-add_subdirectory(examples)
 
 enable_testing()
+add_subdirectory(examples)
 add_subdirectory(tests)
 
 set(CPACK_PACKAGE_NAME "treecc")

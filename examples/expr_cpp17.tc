@@ -1,0 +1,468 @@
+/*
+ * expr_cpp17.tc - Expression example treecc input file for C++17.
+ *
+ * Copyright (C) 2026  Southern Storm Software, Pty Ltd.
+ *
+ * This program is free software; you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation; either version 2 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program; if not, write to the Free Software
+ * Foundation, Inc., 59 Temple Place, Suite 330, Boston, MA  02111-1307  USA
+ */
+
+%option lang = "C++17"
+%option state_type = "NodeState"
+
+%decls %{
+#include <cstdio>
+#include <iosfwd>
+#include <map>
+#include <optional>
+#include <string>
+#include <variant>
+#include <vector>
+
+using number = std::variant<int, float>;
+using environment = std::map<std::string, number>;
+%}
+
+%{
+#include <climits>
+#include <iostream>
+#include <stdexcept>
+#include "expr_cpp17.h"
+
+static std::runtime_error error_at(const expression *e, const std::string &message)
+{
+	return std::runtime_error(e->getFilename() + ":" + std::to_string(e->getLinenum()) + ": " + message);
+}
+
+static std::optional<int> to_int(double value)
+{
+	if(value > INT_MIN - 1.0 && value < INT_MAX + 1.0)
+	{
+		return static_cast<int>(value);
+	}
+	return std::nullopt;
+}
+
+static int int_result(const expression *e, std::optional<int> result)
+{
+	if(!result)
+	{
+		throw error_at(e, "division by zero or integer overflow");
+	}
+	return *result;
+}
+
+static const number &lookup(const variable *e, const environment &variables)
+{
+	auto found = variables.find(e->name);
+	if(found == variables.end())
+	{
+		throw error_at(e, "undefined variable '" + e->name + "'");
+	}
+	return found->second;
+}
+
+static void fold_child(ptr<expression> &child, NodeState &state)
+{
+	if(auto replacement = fold(child.get(), state))
+	{
+		child = std::move(replacement);
+	}
+}
+
+static ptr<expression> fold_constant(expression *e, NodeState &state)
+{
+	auto value = const_value(e);
+	if(!value)
+	{
+		return nullptr;
+	}
+	state.setLocation(e->getFilename(), e->getLinenum());
+	return state.intnumCreate(*value);
+}
+
+static number compute(ptr<expression> &e, NodeState &state, const environment &variables)
+{
+	fold_child(e, state);
+	infer_type(e.get(), variables);
+	return e->evaluate(variables);
+}
+%}
+
+%enum type_code =
+{
+	int_type,
+	float_type
+}
+
+%node expression %abstract %typedef =
+{
+	%nocreate type_code type = {type_code::int_type};
+}
+
+%node binary expression %abstract =
+{
+	ptr<expression> left;
+	ptr<expression> right;
+}
+
+%node unary expression %abstract =
+{
+	ptr<expression> operand;
+}
+
+%node intnum expression =
+{
+	int value;
+}
+
+%node floatnum expression =
+{
+	float value;
+}
+
+%node variable expression =
+{
+	std::string name;
+}
+
+%node plus binary
+%node minus binary
+%node multiply binary
+%node divide binary
+%node negate unary
+
+%node cast unary =
+{
+	type_code target;
+}
+
+%node statement %abstract %typedef
+
+%node print statement =
+{
+	ptr<expression> value;
+}
+
+%node assign statement =
+{
+	std::string name;
+	ptr<expression> value;
+}
+
+%node block statement =
+{
+	std::vector<ptr<statement>> body;
+}
+
+%operation void infer_type(expression *e, const environment &variables)
+
+infer_type(binary)
+{
+	infer_type(e->left.get(), variables);
+	infer_type(e->right.get(), variables);
+	if(e->left->type == type_code::float_type || e->right->type == type_code::float_type)
+	{
+		e->type = type_code::float_type;
+	}
+}
+
+infer_type(negate)
+{
+	infer_type(e->operand.get(), variables);
+	e->type = e->operand->type;
+}
+
+infer_type(cast)
+{
+	infer_type(e->operand.get(), variables);
+	e->type = e->target;
+}
+
+infer_type(intnum)
+{
+	e->type = type_code::int_type;
+}
+
+infer_type(floatnum)
+{
+	e->type = type_code::float_type;
+}
+
+infer_type(variable)
+{
+	bool is_int = std::holds_alternative<int>(lookup(e, variables));
+	e->type = is_int ? type_code::int_type : type_code::float_type;
+}
+
+%operation %inline number coerce(expression *e, number value, [type_code from], [type_code to])
+
+coerce(int_type, float_type)
+{
+	return static_cast<float>(std::get<int>(value));
+}
+
+coerce(float_type, int_type)
+{
+	auto converted = to_int(std::get<float>(value));
+	if(!converted)
+	{
+		throw error_at(e, "value out of range for int");
+	}
+	return *converted;
+}
+
+coerce(type_code, type_code)
+{
+	return value;
+}
+
+%operation %virtual std::optional<int> compute_int(binary *this, int x, int y)
+
+compute_int(plus)
+{
+	return to_int(static_cast<double>(x) + y);
+}
+
+compute_int(minus)
+{
+	return to_int(static_cast<double>(x) - y);
+}
+
+compute_int(multiply)
+{
+	return to_int(static_cast<double>(x) * y);
+}
+
+compute_int(divide)
+{
+	return y == 0 ? std::nullopt : to_int(static_cast<double>(x) / y);
+}
+
+%operation %virtual float compute_float(binary *this, float x, float y)
+
+compute_float(plus)
+{
+	return x + y;
+}
+
+compute_float(minus)
+{
+	return x - y;
+}
+
+compute_float(multiply)
+{
+	return x * y;
+}
+
+compute_float(divide)
+{
+	return x / y;
+}
+
+%operation %virtual number evaluate(expression *this, const environment &variables)
+
+evaluate(binary)
+{
+	number x = coerce(this, left->evaluate(variables), left->type, type);
+	number y = coerce(this, right->evaluate(variables), right->type, type);
+	if(type == type_code::int_type)
+	{
+		return int_result(this, compute_int(std::get<int>(x), std::get<int>(y)));
+	}
+	return compute_float(std::get<float>(x), std::get<float>(y));
+}
+
+evaluate(negate)
+{
+	number x = operand->evaluate(variables);
+	if(type == type_code::int_type)
+	{
+		return int_result(this, to_int(-static_cast<double>(std::get<int>(x))));
+	}
+	return -std::get<float>(x);
+}
+
+evaluate(cast)
+{
+	return coerce(this, operand->evaluate(variables), operand->type, type);
+}
+
+evaluate(intnum), evaluate(floatnum)
+{
+	return value;
+}
+
+evaluate(variable)
+{
+	return lookup(this, variables);
+}
+
+%operation std::optional<int> const_value(expression *e)
+
+const_value(expression)
+{
+	return std::nullopt;
+}
+
+const_value(intnum)
+{
+	return e->value;
+}
+
+const_value(binary)
+{
+	auto x = const_value(e->left.get());
+	auto y = const_value(e->right.get());
+	return x && y ? e->compute_int(*x, *y) : std::nullopt;
+}
+
+const_value(negate)
+{
+	auto x = const_value(e->operand.get());
+	return x ? to_int(-static_cast<double>(*x)) : std::nullopt;
+}
+
+const_value(cast)
+{
+	return e->target == type_code::int_type ? const_value(e->operand.get()) : std::nullopt;
+}
+
+%operation ptr<expression> fold(expression *e, NodeState &state)
+
+fold(expression)
+{
+	return nullptr;
+}
+
+fold(binary)
+{
+	fold_child(e->left, state);
+	fold_child(e->right, state);
+	return fold_constant(e, state);
+}
+
+fold(unary)
+{
+	fold_child(e->operand, state);
+	return fold_constant(e, state);
+}
+
+%operation %virtual char symbol(binary *this)
+
+symbol(plus) { return '+'; }
+symbol(minus) { return '-'; }
+symbol(multiply) { return '*'; }
+symbol(divide) { return '/'; }
+
+%operation %virtual void write(expression *this, std::ostream &out)
+
+write(binary)
+{
+	out << "(";
+	left->write(out);
+	out << " " << symbol() << " ";
+	right->write(out);
+	out << ")";
+}
+
+write(negate)
+{
+	out << "(-";
+	operand->write(out);
+	out << ")";
+}
+
+write(cast)
+{
+	out << (target == type_code::int_type ? "(int) " : "(float) ");
+	operand->write(out);
+}
+
+write(intnum), write(floatnum)
+{
+	out << value;
+}
+
+write(variable)
+{
+	out << name;
+}
+
+%operation void execute(statement *s, NodeState &state, environment &variables)
+
+execute(print)
+{
+	number result = compute(s->value, state, variables);
+	s->value->write(std::cout);
+	std::cout << " = ";
+	std::visit([](auto value) { std::cout << value; }, result);
+	std::cout << std::endl;
+}
+
+execute(assign)
+{
+	variables[s->name] = compute(s->value, state, variables);
+}
+
+execute(block)
+{
+	for(const auto &inner : s->body)
+	{
+		execute(inner.get(), state, variables);
+	}
+}
+
+%end %decls %{
+bool parse_program(std::FILE *file, NodeState &state, std::vector<ptr<statement>> &program);
+%}
+
+%end %{
+static bool run_program(const std::vector<ptr<statement>> &program, NodeState &state)
+{
+	bool succeeded = true;
+	environment variables;
+	for(const auto &s : program)
+	{
+		try
+		{
+			execute(s.get(), state, variables);
+		}
+		catch(const std::runtime_error &error)
+		{
+			std::cerr << error.what() << std::endl;
+			succeeded = false;
+		}
+	}
+	return succeeded;
+}
+
+int main(int argc, char *argv[])
+{
+	std::FILE *file = argc < 2 ? stdin : std::fopen(argv[1], "r");
+	if(!file)
+	{
+		std::perror(argv[1]);
+		return 1;
+	}
+
+	NodeState state;
+	state.setLocation(argc < 2 ? "stdin" : argv[1], 1);
+	std::vector<ptr<statement>> program;
+	bool parsed = parse_program(file, state, program);
+	std::fclose(file);
+	return parsed && run_program(program, state) ? 0 : 1;
+}
+%}

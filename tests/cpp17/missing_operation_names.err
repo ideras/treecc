@@ -1,0 +1,20 @@
+missing_operation_names.tc:4: operation return type expected
+missing_operation_names.tc:4: declaration expected
+missing_operation_names.tc:4: operation `expression' is not declared
+missing_operation_names.tc:4: `(' expected
+missing_operation_names.tc:4: code block expected
+missing_operation_names.tc:4: declaration expected
+missing_operation_names.tc:4: operation `e' is not declared
+missing_operation_names.tc:4: `(' expected
+missing_operation_names.tc:4: code block expected
+missing_operation_names.tc:4: declaration expected
+missing_operation_names.tc:6: operation name expected
+missing_operation_names.tc:6: declaration expected
+missing_operation_names.tc:6: operation `expression' is not declared
+missing_operation_names.tc:6: `(' expected
+missing_operation_names.tc:6: code block expected
+missing_operation_names.tc:6: declaration expected
+missing_operation_names.tc:6: operation `e' is not declared
+missing_operation_names.tc:6: `(' expected
+missing_operation_names.tc:6: code block expected
+missing_operation_names.tc:6: declaration expected

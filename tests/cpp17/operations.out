@@ -1,0 +1,12 @@
+x = 2 + 3 * 4
+14 14
+0 2
+3 * 4 replaced in 2 + 9
+7
+2 42
+56 int other
+-10
+to_string: no case matches the arguments
+Counter::count: no case matches the arguments
+type_name: no case matches the arguments
+no error

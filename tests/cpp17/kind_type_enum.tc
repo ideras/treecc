@@ -1,0 +1,4 @@
+%option lang = "C++17"
+%enum token_kind = { number, plus_sign }
+%node expression %typedef
+%option kind_type = token_kind
