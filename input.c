@@ -40,6 +40,8 @@ void TreeCCOpen(TreeCCInput *input, char *progname,
 	input->sawEOF = 0;
 	input->parseLiteral = 1;
 	input->readOnly = 0;
+	input->cppTokens = 0;
+	input->precededBySpace = 0;
 }
 
 void TreeCCClose(TreeCCInput *input, int closeRaw)
@@ -53,17 +55,6 @@ void TreeCCClose(TreeCCInput *input, int closeRaw)
 		fclose(input->stream);
 	}
 }
-
-/*
- * Determine if the next character looks like part of an identifier.
- */
-#define	IS_START_IDENT(ch)	(((ch) >= 'A' && (ch) <= 'Z') || \
-						 	 ((ch) >= 'a' && (ch) <= 'z') || \
-						 	 (ch) == '_')
-#define	IS_IDENT(ch)	(((ch) >= 'A' && (ch) <= 'Z') || \
-						 ((ch) >= 'a' && (ch) <= 'z') || \
-						 ((ch) >= '0' && (ch) <= '9') || \
-						 (ch) == '_')
 
 /*
  * Report an invalid character error.
@@ -114,7 +105,7 @@ static void RecogIdentifier(TreeCCInput *input, int ch, const char *name)
 			input->sawEOF = 1;
 			break;
 		}
-		else if(!IS_IDENT(ch))
+		else if(!TREECC_IS_IDENT(ch))
 		{
 			ungetc(ch, input->stream);
 			break;
@@ -590,6 +581,117 @@ static void RecogString(TreeCCInput *input, int quotech)
 	FinalizeBuffer(input, len, currlen);
 }
 
+static int PeekChar(TreeCCInput *input)
+{
+	int ch = getc(input->stream);
+	ungetc(ch, input->stream);
+	return ch;
+}
+
+static int AppendCppChar(TreeCCInput *input, int len, int ch)
+{
+	if(len >= (TREECC_BUFSIZ - 1))
+	{
+		TreeCCAbort(input, "C++ literal is too long");
+	}
+	input->buffer[len++] = (char)ch;
+	input->buffer[len] = '\0';
+	return len;
+}
+
+static void RecogCppNumber(TreeCCInput *input, int ch)
+{
+	int len = AppendCppChar(input, 0, ch);
+	while(TREECC_IS_IDENT(ch = PeekChar(input)) || ch == '.' || ch == '\'')
+	{
+		len = AppendCppChar(input, len, getc(input->stream));
+	}
+}
+
+static void RecogCppQuoted(TreeCCInput *input, int quotech)
+{
+	int len = AppendCppChar(input, 0, quotech);
+	int escaped = 0;
+	int ch;
+	do
+	{
+		ch = PeekChar(input);
+		if(ch == EOF || ch == '\n' || ch == '\r')
+		{
+			TreeCCError(input, "end of line inside string");
+			return;
+		}
+		len = AppendCppChar(input, len, getc(input->stream));
+		if(ch == quotech && !escaped)
+		{
+			return;
+		}
+		escaped = (ch == '\\' && !escaped);
+	}
+	while(1);
+}
+
+static int StartsOtherToken(int ch, int next)
+{
+	return (ch == ':' && next == ':') ||
+		   (ch == '/' && (next == '/' || next == '*')) ||
+		   (ch == '%' && (next == '{' || next == '%' ||
+						  TREECC_IS_START_IDENT(next)));
+}
+
+static int IsCppOperatorPair(int ch, int next)
+{
+	return (ch == '<' && (next == '<' || next == '=')) ||
+		   (ch == '>' && next == '=') ||
+		   (ch == '-' && next == '>');
+}
+
+static int RecogCppPunctuator(TreeCCInput *input, int ch)
+{
+	int next = PeekChar(input);
+	int len;
+	if(ch == '\0' || !strchr("<>+-/%|^~!?:.", ch) ||
+	   StartsOtherToken(ch, next))
+	{
+		return 0;
+	}
+	len = AppendCppChar(input, 0, ch);
+	input->token = TREECC_TOKEN_CPP_TEXT;
+	if(IsCppOperatorPair(ch, next))
+	{
+		AppendCppChar(input, len, getc(input->stream));
+	}
+	else if(ch == '<')
+	{
+		input->token = TREECC_TOKEN_LANGLE;
+	}
+	else if(ch == '>')
+	{
+		input->token = TREECC_TOKEN_RANGLE;
+	}
+	return 1;
+}
+
+static int RecogCppToken(TreeCCInput *input, int ch)
+{
+	if(ch >= '0' && ch <= '9')
+	{
+		RecogCppNumber(input, ch);
+		input->token = TREECC_TOKEN_CPP_TEXT;
+	}
+	else if(ch == '"' || ch == '\'')
+	{
+		RecogCppQuoted(input, ch);
+		input->token = TREECC_TOKEN_CPP_TEXT;
+	}
+	else if(!RecogCppPunctuator(input, ch))
+	{
+		return 0;
+	}
+	input->text = input->buffer;
+	return 1;
+}
+
 /*
  * Keyword table.  Must be sorted into ascending order.
  */
@@ -642,13 +744,18 @@ int TreeCCNextToken(TreeCCInput *input)
 	input->text = 0;
 
 	/* Determine what kind of token we have from the next character */
-	for(;;)
+	input->precededBySpace = 0;
+	for(;; input->precededBySpace = 1)
 	{
 		input->linenum = input->nextline;
 		ch = getc(input->stream);
 		if(ch == EOF)
 		{
 			break;
+		}
+		else if(input->cppTokens && RecogCppToken(input, ch))
+		{
+			return 1;
 		}
 		else if(ch == '%')
 		{
@@ -669,7 +776,7 @@ int TreeCCNextToken(TreeCCInput *input)
 				input->token = TREECC_TOKEN_LITERAL_END;
 				return 1;
 			}
-			else if(IS_START_IDENT(ch))
+			else if(TREECC_IS_START_IDENT(ch))
 			{
 				/* Start of a keyword */
 				RecogIdentifier(input, ch, "keyword");
@@ -711,7 +818,7 @@ int TreeCCNextToken(TreeCCInput *input)
 				}
 			}
 		}
-		else if(IS_START_IDENT(ch))
+		else if(TREECC_IS_START_IDENT(ch))
 		{
 			/* Start of an identifier */
 			RecogIdentifier(input, ch, "identifier");

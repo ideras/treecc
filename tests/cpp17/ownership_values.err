@@ -1,0 +1,7 @@
+ownership_values.tc:3: invalid value for option `ownership'
+ownership_values.tc:4: `arena' is not implemented yet for option `ownership'
+ownership_values.tc:5: option `ownership' requires a value
+ownership_values.tc:6: invalid value for option `ptr_name'
+ownership_values.tc:7: invalid value for option `ptr_name'
+ownership_values.tc:8: invalid value for option `ptr_name'
+ownership_values.tc:9: option `ptr_name' requires a value

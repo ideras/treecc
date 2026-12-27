@@ -22,6 +22,7 @@
 #include "input.h"
 #include "info.h"
 #include "errors.h"
+#include "cpp17_decl.h"
 
 #ifdef	__cplusplus
 extern	"C" {
@@ -282,6 +283,16 @@ TreeCCNode *TreeCCNodeFindByType(TreeCCContext *context, const char *name)
 	return 0;
 }
 
+static void CheckFieldsByValue(TreeCCContext *context, TreeCCNode *node)
+{
+	TreeCCField *field;
+	for(field = node->fields; field != 0; field = field->next)
+	{
+		TreeCCCpp17CheckNodeByValue(context, field->type,
+									field->filename, field->linenum);
+	}
+}
+
 void TreeCCNodeValidate(TreeCCContext *context)
 {
 	unsigned int hash;
@@ -333,6 +344,10 @@ void TreeCCNodeValidate(TreeCCContext *context)
 					}
 					field = field->next;
 				}
+			}
+			if(context->language == TREECC_LANG_CPP17)
+			{
+				CheckFieldsByValue(context, node);
 			}
 			node = node->nextHash;
 		}
@@ -551,7 +566,7 @@ int TreeCCNodeAssignPositions(TreeCCNode *node)
  * Determine if a field name is already declared in a node type.
  */
 static int IsDeclared(TreeCCContext *context, TreeCCNode *node,
-					  char *name, int reverseError)
+					  char *name, long linenum, int reverseError)
 {
 	TreeCCField *field = node->fields;
 	while(field != 0)
@@ -564,13 +579,15 @@ static int IsDeclared(TreeCCContext *context, TreeCCNode *node,
 				TreeCCErrorOnLine(context->input,
 						field->filename, field->linenum,
 					  	"field `%s' is already declared", name);
-				TreeCCError(context->input, "previous declaration here");
+				TreeCCErrorOnLine(context->input, context->input->filename,
+								  linenum, "previous declaration here");
 			}
 			else
 			{
 				/* We are attempting to declare a field already in a parent */
-				TreeCCError(context->input, "field `%s' is already declared",
-							name);
+				TreeCCErrorOnLine(context->input, context->input->filename,
+								  linenum, "field `%s' is already declared",
+								  name);
 				TreeCCErrorOnLine(context->input,
 						field->filename, field->linenum,
 					  	"previous declaration here");
@@ -586,16 +603,16 @@ static int IsDeclared(TreeCCContext *context, TreeCCNode *node,
  * Determine if a field name is already declared in child node types.
  */
 static int IsDeclaredInChildren(TreeCCContext *context, TreeCCNode *node,
-								char *name)
+								char *name, long linenum)
 {
 	TreeCCNode *child = node->firstChild;
 	while(child != 0)
 	{
-		if(IsDeclared(context, child, name, 1))
+		if(IsDeclared(context, child, name, linenum, 1))
 		{
 			return 1;
 		}
-		if(IsDeclaredInChildren(context, child, name))
+		if(IsDeclaredInChildren(context, child, name, linenum))
 		{
 			return 1;
 		}
@@ -605,7 +622,8 @@ static int IsDeclaredInChildren(TreeCCContext *context, TreeCCNode *node,
 }
 
 void TreeCCFieldCreate(TreeCCContext *context, TreeCCNode *node,
-					   char *name, char *type, char *value, int flags)
+					   char *name, char *type, char *value, int flags,
+					   long linenum)
 {
 	TreeCCNode *current;
 	TreeCCField *field;
@@ -614,7 +632,7 @@ void TreeCCFieldCreate(TreeCCContext *context, TreeCCNode *node,
 	/* Print debugging information if required */
 	if(context->debugMode)
 	{
-		TreeCCDebug(context->input->linenum,
+		TreeCCDebug(linenum,
 					"%%field %s %s %s %d", name,
 					(type ? type : "no_type"),
 					(value ? value : "no_value"), flags);
@@ -625,7 +643,7 @@ void TreeCCFieldCreate(TreeCCContext *context, TreeCCNode *node,
 	current = node;
 	while(current != 0)
 	{
-		if(IsDeclared(context, current, name, 0))
+		if(IsDeclared(context, current, name, linenum, 0))
 		{
 			free(name);
 			free(type);
@@ -641,7 +659,7 @@ void TreeCCFieldCreate(TreeCCContext *context, TreeCCNode *node,
 	/* Check to make sure that the field does not already exist
 	   in any of the child classes.  This may happen if a child
 	   class is declared before one of its ancestors */
-	IsDeclaredInChildren(context, node, name);
+	IsDeclaredInChildren(context, node, name, linenum);
 
 	/* Find the end of the node's field list */
 	field = node->fields;
@@ -663,7 +681,7 @@ void TreeCCFieldCreate(TreeCCContext *context, TreeCCNode *node,
 	field->value = value;
 	field->flags = flags;
 	field->filename = context->input->filename;
-	field->linenum = context->input->linenum;
+	field->linenum = linenum;
 	field->next = 0;
 
 	/* Add the field to the list */

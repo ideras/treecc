@@ -1,0 +1,17 @@
+%option lang = "C++17"
+%node expression %abstract %typedef
+
+%node holder expression =
+{
+	int a[4];
+	int
+		b[2][3];
+	int[4] c;
+	std::array<int, 4> fine;
+}
+%operation %virtual void fill(expression *e,
+	int values[4])
+%operation %virtual int[] list(expression *e)
+
+fill(expression) { }
+list(expression) { }

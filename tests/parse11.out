@@ -1,0 +1,31 @@
+line 3: %option lang C++17
+line 5: %node expression no_parent 6
+line 6: %node intnum expression 0
+line 8: %field name std::string no_value 0
+line 9: %field rooted ::std::string no_value 0
+line 10: %field reference const std::string & no_value 0
+line 11: %field args std::vector<ptr<expression>> no_value 0
+line 12: %field spaced std::vector<ptr<expression> > no_value 0
+line 13: %field function std::function<int(int, int)> no_value 0
+line 14: %field computed std::array<int, (1 < 2) ? 0x10 : 1'000> no_value 0
+line 15: %field quoted std::array<char, sizeof("a;,>\"")> no_value 0
+line 16: %field shifted std::array<int, 1 << 3> no_value 0
+line 17: %field buffer std::unique_ptr<int[]> no_value 0
+line 18: %field deduced decltype(1 + 2) no_value 0
+line 19: %field wide unsigned long long no_value 0
+line 20: %field borrowed expression * no_value 0
+line 21: %field fixed expression *const no_value 0
+line 22: %field split std::map<std::string, int> no_value 0
+line 25: %field later std::vector<int> std::vector<int>{1, 2} 1
+line 28: %operation std::map<int, int> Evaluator::table 0
+line 28: %param expression * e 1
+line 28: %param std::map<int, int> & env 0
+line 28: %param ::std::string name 0
+line 28: %param const std::string & no_name 0
+line 28: %param unsigned int no_name 0
+line 28: %param ptr<expression> owned 0
+line 29: %operation std::string to_string 1
+line 29: %param expression * e 1
+line 29: %virtual expression to_string
+line 31: %case intnum table
+line 32: %case intnum to_string

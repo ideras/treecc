@@ -61,10 +61,12 @@ set_source_files_properties(${SKELETON_SOURCE_FILE} PROPERTIES GENERATED TRUE)
 
 set(LIBTREECC_SOURCES
     context.c
+    cpp17_decl.c
     errors.c
     gen.c
     gen_c.c
     gen_cpp.c
+    gen_cpp17.c
     gen_cs.c
     gen_ruby.c
     gen_java.c
@@ -82,6 +84,7 @@ set(LIBTREECC_SOURCES
 )
 
 set(LIBTREECC_HEADERS
+    cpp17_decl.h
     errors.h
     gen.h
     info.h

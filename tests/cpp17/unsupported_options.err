@@ -1,0 +1,8 @@
+unsupported_options.tc:1: option `block_size' is not supported for C++17
+unsupported_options.tc:2: option `virtual_factory' is not supported for C++17
+unsupported_options.tc:4: option `no_reentrant' is not supported for C++17
+unsupported_options.tc:5: option `allocator' is not supported for C++17
+unsupported_options.tc:6: option `no_allocator' is not supported for C++17
+unsupported_options.tc:7: option `gc_allocator' is not supported for C++17
+unsupported_options.tc:8: option `abstract_factory' is not supported for C++17
+unsupported_options.tc:10: option `block_size' is not supported for C++17

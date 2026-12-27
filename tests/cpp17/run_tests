@@ -1,0 +1,67 @@
+#!/bin/sh
+#
+# run_tests - Run treecc on the C++17 inputs listed in "test_list".
+#
+# Copyright (C) 2026  Southern Storm Software, Pty Ltd.
+#
+# This program is free software; you can redistribute it and/or modify
+# it under the terms of the GNU General Public License as published by
+# the Free Software Foundation; either version 2 of the License, or
+# (at your option) any later version.
+#
+# This program is distributed in the hope that it will be useful,
+# but WITHOUT ANY WARRANTY; without even the implied warranty of
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+# GNU General Public License for more details.
+#
+# You should have received a copy of the GNU General Public License
+# along with this program; if not, write to the Free Software
+# Foundation, Inc., 59 Temple Place, Suite 330, Boston, MA  02111-1307  USA
+
+TREECC=${TREECC:-`pwd`/../treecc}
+CASES=`cd "${srcdir:-.}/cpp17" && pwd`
+WORK=`mktemp -d` || exit 1
+
+trap 'rm -rf "$WORK"' 0
+trap 'exit 1' 1 2 15
+
+run_treecc()
+{
+	NAME=$1
+	shift
+	rm -rf "$WORK/out"
+	mkdir "$WORK/out"
+	(cd "$CASES" && "$TREECC" "$@" -o "$WORK/out/$NAME.cc" \
+		-h "$WORK/out/$NAME.h" "$NAME.tc") 2>"$WORK/errors"
+}
+
+accept()
+{
+	run_treecc "$@" && diff /dev/null "$WORK/errors"
+}
+
+reject()
+{
+	run_treecc "$@"
+	if test $? -ne 1 ; then
+		echo "expected exit status 1"
+		return 1
+	fi
+	if test -n "`ls "$WORK/out"`" ; then
+		echo "output was generated for a rejected input"
+		return 1
+	fi
+	diff "$CASES/$1.err" "$WORK/errors"
+}
+
+STATUS=0
+while read EXPECTATION NAME ARGS; do
+	if $EXPECTATION $NAME $ARGS >"$WORK/report" 2>&1 ; then
+		echo "$EXPECTATION $NAME: ok"
+	else
+		echo "$EXPECTATION $NAME: failed"
+		cat "$WORK/report"
+		STATUS=1
+	fi
+done <"$CASES/test_list"
+exit $STATUS

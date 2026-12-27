@@ -1,4 +1,4 @@
-TESTS = run_tests
+TESTS = run_tests cpp17/run_tests
 TEST_ENVIRONMENT = $(SHELL)
 
 EXTRA_DIST= run_tests \
@@ -58,6 +58,8 @@ EXTRA_DIST= run_tests \
 			output17.tst \
 			output18.out \
 			output18.tst \
+			output19.out \
+			output19.tst \
 			parse1.out \
 			parse1.tst \
 			parse2.out \
@@ -78,7 +80,47 @@ EXTRA_DIST= run_tests \
 			parse9.tst \
 			parse10.out \
 			parse10.tst \
-			test_list
+			parse11.out \
+			parse11.tst \
+			parse12.out \
+			parse12.tst \
+			test_list \
+			cpp17/arena_command_line.err \
+			cpp17/arena_command_line.tc \
+			cpp17/c_arrays.err \
+			cpp17/c_arrays.tc \
+			cpp17/field_types.tc \
+			cpp17/function_declarators.err \
+			cpp17/function_declarators.tc \
+			cpp17/incomplete_fields.err \
+			cpp17/incomplete_fields.tc \
+			cpp17/incomplete_operations.err \
+			cpp17/incomplete_operations.tc \
+			cpp17/lang_after_enum.err \
+			cpp17/lang_after_enum.tc \
+			cpp17/lang_after_node.err \
+			cpp17/lang_after_node.tc \
+			cpp17/lang_changed_after_node.err \
+			cpp17/lang_changed_after_node.tc \
+			cpp17/lang_command_line.tc \
+			cpp17/lang_option.tc \
+			cpp17/missing_operation_names.err \
+			cpp17/missing_operation_names.tc \
+			cpp17/node_by_value.err \
+			cpp17/node_by_value.tc \
+			cpp17/operation_types.tc \
+			cpp17/ownership_other_language.err \
+			cpp17/ownership_other_language.tc \
+			cpp17/ownership_values.err \
+			cpp17/ownership_values.tc \
+			cpp17/run_tests \
+			cpp17/test_list \
+			cpp17/trigger_types.err \
+			cpp17/trigger_types.tc \
+			cpp17/unsupported_command_line.err \
+			cpp17/unsupported_command_line.tc \
+			cpp17/unsupported_options.err \
+			cpp17/unsupported_options.tc
 	
 noinst_PROGRAMS = test_input test_parse test_output normalize
 
