@@ -133,7 +133,7 @@ expression::~expression() = default;
 
 int expression::getKind() const
 {
-	return ::expression_kind;
+	return expression_kind;
 }
 
 const char *expression::getKindName() const
@@ -143,11 +143,11 @@ const char *expression::getKindName() const
 
 bool expression::isA(int kind__) const
 {
-	return kind__ == ::expression_kind;
+	return kind__ == expression_kind;
 }
 
 intnum::intnum()
-	: ::expression()
+	: expression()
 {
 }
 
@@ -155,7 +155,7 @@ intnum::~intnum() = default;
 
 int intnum::getKind() const
 {
-	return ::intnum_kind;
+	return intnum_kind;
 }
 
 const char *intnum::getKindName() const
@@ -165,7 +165,7 @@ const char *intnum::getKindName() const
 
 bool intnum::isA(int kind__) const
 {
-	return kind__ == ::intnum_kind || expression::isA(kind__);
+	return kind__ == intnum_kind || expression::isA(kind__);
 }
 
 int intnum::size()
