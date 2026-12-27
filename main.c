@@ -48,7 +48,7 @@ int main(int argc, char *argv[])
 	int generateOutput = 1;
 	FILE *file;
 	int len, result;
-	char **options = (char **)malloc(sizeof(char *) * argc);
+	char **options;
 	int num_options = 0;
 
 	/* Allocate the array for external "%option" values */
@@ -389,11 +389,13 @@ int main(int argc, char *argv[])
 	context->outputDirectory = outputDir;
 
 	/* Process additional options from the command-line */
-	if(!ExtraOptions(context, options, num_options))
+	result = ExtraOptions(context, options, num_options);
+	free(options);
+	if(!result)
 	{
+		TreeCCContextDestroy(context);
 		return 1;
 	}
-	free(options);
 
 	/* Create the default source and header streams */
 	context->sourceStream = TreeCCStreamCreate(context, outputFile,

@@ -61,7 +61,7 @@ TreeCCContext *TreeCCContextCreate(TreeCCInput *input)
 	context->baseType = 0;
 	context->sawDeclaration = 0;
 	context->ownership = TREECC_OWNERSHIP_UNIQUE;
-	context->ptr_name = "ptr";
+	context->ptr_name = TreeCCDupString("ptr");
 	context->firstOperation = 0;
 	context->lastOperation = 0;
 	context->firstOptionUse = 0;
@@ -117,6 +117,8 @@ void TreeCCContextDestroy(TreeCCContext *context)
 		free(use);
 		use = nextUse;
 	}
+
+	free(context->ptr_name);
 
 	/* Free the context block itself */
 	free(context);

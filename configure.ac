@@ -74,7 +74,6 @@ if test "x$YACC" = "xbison -y" ; then
 	EXPR_CPP=expr_cpp
 fi
 
-dnl Determine if we can build the C++17 example.
 AC_PROG_CXX
 AC_CHECK_PROG(BISON, bison, bison)
 AC_CHECK_PROG(FLEX, flex, flex)
