@@ -137,6 +137,8 @@ EXTRA_DIST= run_tests \
 			cpp17/no_locations.tc \
 			cpp17/node_by_value.err \
 			cpp17/node_by_value.tc \
+			cpp17/operation_types.cc \
+			cpp17/operation_types.out \
 			cpp17/operation_types.tc \
 			cpp17/operations.cc \
 			cpp17/operations.out \

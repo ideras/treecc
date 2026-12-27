@@ -32,4 +32,10 @@ void use(YYNODESTATE &state, intnum &node)
 #ifdef CAST_TO_HAND_WRITTEN_NODE
 	created->as<hand_written>()->num = 0;
 #endif
+#ifdef CAST_TO_OTHER_ROOT
+	created->as<statement>()->size = 0;
+#endif
+#ifdef CAST_TO_BASE_TYPE
+	created->as<printable>()->prefix();
+#endif
 }

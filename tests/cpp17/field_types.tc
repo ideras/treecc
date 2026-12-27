@@ -41,6 +41,8 @@
 			 int>
 		split;
 	%nocreate std::vector<int> later = {std::vector<int>{1, 2}};
+	%nocreate std::vector<int> repeated = {5, 1};
+	%nocreate std::vector<int> listed = {{5, 1}};
 	%nocreate std::string unset;
 	const ptr<expression> constant;
 	ptr<expression> const trailing;
