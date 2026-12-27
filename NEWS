@@ -1,5 +1,5 @@
 
-0.3.12 (not released yet)
+0.3.12 (27 December 2026)
 
 	* Add the "C++17" output language, selected with
 	  %option lang = "C++17".  Fields and operations can use any C++
