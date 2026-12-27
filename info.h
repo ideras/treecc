@@ -275,6 +275,8 @@ typedef struct _tagTreeCCContext
 
 	char *ptr_name;
 
+	char *kind_type;
+
 	TreeCCOperation *firstOperation;
 	TreeCCOperation *lastOperation;
 

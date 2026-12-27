@@ -9,6 +9,8 @@
 	* Add the "ownership" option for C++17.  It chooses whether an owned
 	  child, written "ptr<T>", is a std::unique_ptr or a std::shared_ptr.
 	* Add the "ptr_name" option for C++17, which renames "ptr".
+	* Add the "kind_type" option for C++17, which renames "Kind", the
+	  enum class that lists the kinds of nodes.
 	* Options that keep their value ("prefix", "state_type", "namespace"
 	  and "base_type") can now be set from the command-line with "-O".
 	* Add a chapter about C++17 to the manual.

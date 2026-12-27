@@ -3,15 +3,17 @@
 #include <type_traits>
 
 static_assert(std::is_enum_v<type_code> && !std::is_convertible_v<type_code, int>);
-static_assert(std::is_same_v<decltype(std::declval<expression>().isA(0)), bool>);
+static_assert(std::is_enum_v<Kind> && !std::is_convertible_v<Kind, int>);
+static_assert(std::is_same_v<decltype(std::declval<expression>().getKind()), Kind>);
+static_assert(std::is_same_v<decltype(std::declval<expression>().isA(Kind::plus)), bool>);
 
 static void describe(const char *label, const expression &node)
 {
 	std::cout << label << ":";
-	std::cout << (node.isA(expression_kind) ? " expression" : "");
-	std::cout << (node.isA(binary_kind) ? " binary" : "");
-	std::cout << (node.isA(plus_kind) ? " plus" : "");
-	std::cout << (node.isA(intnum_kind) ? " intnum" : "") << "\n";
+	std::cout << (node.isA(Kind::expression) ? " expression" : "");
+	std::cout << (node.isA(Kind::binary) ? " binary" : "");
+	std::cout << (node.isA(Kind::plus) ? " plus" : "");
+	std::cout << (node.isA(Kind::intnum) ? " intnum" : "") << "\n";
 }
 
 int main()

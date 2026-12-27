@@ -29,6 +29,9 @@ void use(YYNODESTATE &state, intnum &node)
 #ifdef CREATE_ABSTRACT_NODE
 	state.expressionCreate();
 #endif
+#ifdef NUMBER_AS_KIND
+	created->isA(1);
+#endif
 #ifdef CAST_TO_HAND_WRITTEN_NODE
 	created->as<hand_written>()->num = 0;
 #endif

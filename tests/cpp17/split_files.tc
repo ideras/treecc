@@ -3,6 +3,8 @@
 %option state_type = context
 %option ptr_name = owned
 %option base_type = printable
+%option kind_type = node_kind
+%option base = "100"
 
 %header "split_common.h"
 %output "split_common.cc"
