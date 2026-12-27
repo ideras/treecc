@@ -67,28 +67,30 @@ foreach(test ${OUTPUT_TESTS})
     )
 endforeach()
 
-add_test(
-    NAME all_tests
-    COMMAND ${CMAKE_COMMAND} -E env
-        srcdir=${CMAKE_CURRENT_SOURCE_DIR}
-        ${CMAKE_CURRENT_SOURCE_DIR}/run_tests
-    WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}
-)
+if(NOT WIN32)
+    add_test(
+        NAME all_tests
+        COMMAND ${CMAKE_COMMAND} -E env
+            srcdir=${CMAKE_CURRENT_SOURCE_DIR}
+            ${CMAKE_CURRENT_SOURCE_DIR}/run_tests
+        WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}
+    )
 
-add_test(
-    NAME cpp17
-    COMMAND ${CMAKE_COMMAND} -E env
-        srcdir=${CMAKE_CURRENT_SOURCE_DIR}
-        TREECC=$<TARGET_FILE:treecc>
-        ${CMAKE_CURRENT_SOURCE_DIR}/cpp17/run_tests
-    WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}
-)
+    add_test(
+        NAME cpp17
+        COMMAND ${CMAKE_COMMAND} -E env
+            srcdir=${CMAKE_CURRENT_SOURCE_DIR}
+            TREECC=$<TARGET_FILE:treecc>
+            ${CMAKE_CURRENT_SOURCE_DIR}/cpp17/run_tests
+        WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}
+    )
 
-add_test(
-    NAME input_files
-    COMMAND ${CMAKE_COMMAND} -E env
-        srcdir=${CMAKE_CURRENT_SOURCE_DIR}
-        TREECC=$<TARGET_FILE:treecc>
-        ${CMAKE_CURRENT_SOURCE_DIR}/input_files/run_tests
-    WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}
-)
+    add_test(
+        NAME input_files
+        COMMAND ${CMAKE_COMMAND} -E env
+            srcdir=${CMAKE_CURRENT_SOURCE_DIR}
+            TREECC=$<TARGET_FILE:treecc>
+            ${CMAKE_CURRENT_SOURCE_DIR}/input_files/run_tests
+        WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}
+    )
+endif()

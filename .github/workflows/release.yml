@@ -1,0 +1,98 @@
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  build:
+    name: Build for ${{ matrix.name }}
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      matrix:
+        include:
+          - name: linux-x86_64
+            runner: ubuntu-latest
+            archive: TGZ
+            options: -DCMAKE_EXE_LINKER_FLAGS=-static
+          - name: macos-universal
+            runner: macos-latest
+            archive: TGZ
+            options: -DCMAKE_OSX_ARCHITECTURES=arm64;x86_64 -DCMAKE_OSX_DEPLOYMENT_TARGET=11.0
+          - name: windows-x86_64
+            runner: windows-latest
+            archive: ZIP
+            options: -DCMAKE_POLICY_DEFAULT_CMP0091=NEW -DCMAKE_MSVC_RUNTIME_LIBRARY=MultiThreaded -DYACC_EXECUTABLE= -DLEX_EXECUTABLE= -DCMAKE_DISABLE_FIND_PACKAGE_BISON=ON
+    steps:
+      - name: Keep line endings unchanged
+        run: git config --global core.autocrlf false
+
+      - uses: actions/checkout@v7
+
+      - name: Check that the tag matches the treecc version
+        run: |
+          version=$(sed -n 's/^project(treecc VERSION \([0-9.]*\).*/\1/p' CMakeLists.txt)
+          tag=${GITHUB_REF_NAME#v}
+          if [ "${tag%%-*}" != "$version" ]; then
+            echo "::error::Tag $GITHUB_REF_NAME does not match version $version in CMakeLists.txt"
+            exit 1
+          fi
+
+      - name: Install the tools for the examples and the manual
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y bison flex texinfo
+
+      - name: Build
+        env:
+          OPTIONS: ${{ matrix.options }}
+        run: |
+          read -ra options <<< "$OPTIONS"
+          cmake -S . -B build -DCMAKE_BUILD_TYPE=Release "${options[@]}"
+          cmake --build build --config Release --parallel 4
+
+      - name: Test
+        run: ctest --test-dir build -C Release --output-on-failure --parallel 4
+
+      - name: Package
+        env:
+          ARCHIVE: ${{ matrix.archive }}
+          NAME: treecc-${{ github.ref_name }}-${{ matrix.name }}
+        run: cd build && cpack -C Release -G "$ARCHIVE" -D CPACK_PACKAGE_FILE_NAME="$NAME" -B packages
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ${{ matrix.name }}
+          path: |
+            build/packages/*.tar.gz
+            build/packages/*.zip
+          if-no-files-found: error
+
+  release:
+    name: Publish the release
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          path: packages
+          merge-multiple: true
+
+      - name: Create the GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          options=()
+          if [[ "$GITHUB_REF_NAME" == *-* ]]; then
+            options+=(--prerelease)
+          fi
+          gh release create "$GITHUB_REF_NAME" --verify-tag --generate-notes "${options[@]}" packages/*
