@@ -45,6 +45,8 @@ SKELETON_FILES = $(top_srcdir)/etc/c_skel.c \
 				 $(top_srcdir)/etc/c_skel.h \
 				 $(top_srcdir)/etc/cpp_skel.cc \
 				 $(top_srcdir)/etc/cpp_skel.h \
+				 $(top_srcdir)/etc/cpp17_skel.cc \
+				 $(top_srcdir)/etc/cpp17_skel.h \
 				 $(top_srcdir)/etc/c_gc_skel.h \
 				 $(top_srcdir)/etc/c_gc_skel.c \
 				 $(top_srcdir)/etc/cpp_gc_skel.h \

@@ -1,0 +1,13 @@
+%option lang = "C++17"
+%option state_type = tree_state
+
+%{
+#include "locations.h"
+%}
+
+%node expression %abstract %typedef
+
+%node intnum expression =
+{
+	int num;
+}

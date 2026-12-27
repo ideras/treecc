@@ -6,6 +6,8 @@
 set(SKELETON_FILES
     cpp_skel.cc
     cpp_skel.h
+    cpp17_skel.cc
+    cpp17_skel.h
     c_skel.c
     c_skel.h
     cpp_gc_skel.cc

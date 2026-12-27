@@ -1,0 +1,15 @@
+%option lang = "C++17"
+
+%{
+#include "shared_children.h"
+%}
+
+%node expression %abstract %typedef
+
+%node pair expression =
+{
+	ptr<expression> first;
+	ptr<expression> second;
+}
+
+%node leaf expression

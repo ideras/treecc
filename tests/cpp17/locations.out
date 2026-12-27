@@ -1,0 +1,7 @@
+'a file name that is too long for the small string buffer' 12
+'' 0
+'first' 1
+'first' 2
+'second' 3
+'moved' 4
+'scanner' 99

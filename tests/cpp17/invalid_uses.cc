@@ -1,0 +1,22 @@
+#include "invalid_uses.h"
+
+void use(YYNODESTATE &state, intnum &node)
+{
+	ptr<intnum> created = state.intnumCreate(node.num);
+	created->num = 0;
+#ifdef COPY_NODE
+	intnum copy(node);
+#endif
+#ifdef MOVE_NODE
+	intnum moved(std::move(node));
+#endif
+#ifdef ASSIGN_NODE
+	*created = node;
+#endif
+#ifdef CONSTRUCT_NODE
+	delete new intnum(state, 1);
+#endif
+#ifdef CREATE_ABSTRACT_NODE
+	state.expressionCreate();
+#endif
+}

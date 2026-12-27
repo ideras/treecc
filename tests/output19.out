@@ -2,17 +2,155 @@ line 3: %option lang C++17
 line 4: %option ownership shared
 line 5: %option ptr_name owned
 line 6: %option namespace ast
-line 8: %node expression no_parent 6
+line 7: %option no_track_lines
+line 9: %node color no_parent 14
+line 11: %node red color 16
+line 12: %node green color 16
+line 15: %node expression no_parent 6
+line 17: %node painted expression 0
+line 19: %field shade color no_value 0
+line 20: %field inner const owned<expression> no_value 0
+line 21: %field uses int no_value 1
 /* output.h.  Generated automatically by treecc */
 #ifndef __yy_output_h
 #define __yy_output_h
 
 #include <memory>
+#include <string>
+#include <utility>
 
 namespace ast
 {
 
 template<class T> using owned = std::shared_ptr<T>;
 
+class expression;
+class painted;
+
+inline constexpr int expression_kind = 4;
+inline constexpr int painted_kind = 5;
+
+enum class color
+{
+	red,
+	green
+};
+
+class YYNODESTATE
+{
+public:
+
+	virtual ~YYNODESTATE() = default;
+
+	owned<painted> paintedCreate(color shade, std::remove_const_t<const owned<expression>> inner);
+};
+
+class expression
+{
+public:
+
+	expression(const expression &) = delete;
+	expression &operator=(const expression &) = delete;
+	virtual ~expression();
+
+	virtual int getKind() const;
+	virtual const char *getKindName() const;
+	virtual bool isA(int kind) const;
+
+	template<class T> T *as()
+	{
+		return dynamic_cast<T *>(this);
+	}
+
+	template<class T> const T *as() const
+	{
+		return dynamic_cast<const T *>(this);
+	}
+
+protected:
+
+	friend class YYNODESTATE;
+
+	expression();
+};
+
+class painted : public expression
+{
+public:
+
+	color shade;
+	const owned<expression> inner;
+	int uses;
+
+	~painted() override;
+
+	int getKind() const override;
+	const char *getKindName() const override;
+	bool isA(int kind) const override;
+
+protected:
+
+	friend class YYNODESTATE;
+
+	painted(color shade__, std::remove_const_t<const owned<expression>> inner__);
+};
+
 }
 #endif
+/* output.c.  Generated automatically by treecc */
+
+namespace ast
+{
+
+owned<painted> YYNODESTATE::paintedCreate(color shade, std::remove_const_t<const owned<expression>> inner)
+{
+	return owned<painted>(new painted(std::forward<color>(shade), std::forward<std::remove_const_t<const owned<expression>>>(inner)));
+}
+
+expression::expression()
+{
+}
+
+expression::~expression() = default;
+
+int expression::getKind() const
+{
+	return expression_kind;
+}
+
+const char *expression::getKindName() const
+{
+	return "expression";
+}
+
+bool expression::isA(int kind) const
+{
+	return kind == expression_kind;
+}
+
+painted::painted(color shade__, std::remove_const_t<const owned<expression>> inner__)
+	: expression(),
+	  shade(std::forward<color>(shade__)),
+	  inner(std::forward<std::remove_const_t<const owned<expression>>>(inner__)),
+	  uses()
+{
+}
+
+painted::~painted() = default;
+
+int painted::getKind() const
+{
+	return painted_kind;
+}
+
+const char *painted::getKindName() const
+{
+	return "painted";
+}
+
+bool painted::isA(int kind) const
+{
+	return kind == painted_kind || expression::isA(kind);
+}
+
+}
