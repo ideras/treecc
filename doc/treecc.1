@@ -39,7 +39,7 @@ the input files.
 .TP
 .B \-h \fIfile\fB, \-\-header \fIfile\fR
 Set the name of the header output file.  This is only used for
-the C and C++ languages.  If this option is not supplied,
+the C, C++ and C++17 languages.  If this option is not supplied,
 then the name of the output file will be used, with its extension
 changed to ".h".  If the input is stdin, the default header output
 file is "yy_tree.h".
@@ -81,7 +81,23 @@ to achieve the same effect as this option.
 .TP
 .B \-O \fIopt\fB, \-\-option \fIopt\fR
 Set a treecc option value.  This is a command-line version of
-the "%option" keyword in the input files.
+the "%option" keyword in the input files.  These options select the
+C++17 language and its settings:
+.RS
+.TP
+.B lang=C++17
+Generate modern C++.  The generated code needs a C++17 compiler.
+.TP
+.B ownership=unique\fR|\fBshared
+Use \fBstd::unique_ptr\fR (the default) or \fBstd::shared_ptr\fR
+for owned children.  Only for C++17.
+.TP
+.B ptr_name=\fINAME\fR
+Rename the \fBptr\fR template that declares an owned child.
+Only for C++17.
+.RE
+.IP
+The treecc manual describes all of the options.
 .TP
 .B \-n, \-\-no\-output
 Suppress the generation of output files.  \fBTreecc\fR parses the

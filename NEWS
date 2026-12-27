@@ -1,4 +1,18 @@
 
+0.3.11 (not released yet)
+
+	* Add the "C++17" output language, selected with
+	  %option lang = "C++17".  Fields and operations can use any C++
+	  type, nodes are created through an explicit state object, and
+	  their destructors run normally.  The output of the existing
+	  languages, including "C++", does not change.
+	* Add the "ownership" option for C++17.  It chooses whether an owned
+	  child, written "ptr<T>", is a std::unique_ptr or a std::shared_ptr.
+	* Add the "ptr_name" option for C++17, which renames "ptr".
+	* Options that keep their value ("prefix", "state_type", "namespace"
+	  and "base_type") can now be set from the command-line with "-O".
+	* Add a chapter about C++17 to the manual.
+
 0.3.10 (3 March 2007)
 
 	* Fix build system (Robert Schwebel) 
