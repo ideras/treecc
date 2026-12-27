@@ -147,6 +147,7 @@ check reject nested_include nested_include.tc
 check reject first_invalid first_invalid.tc second_valid.tc
 check reject missing missing.tc second_valid.tc
 check reject cpp17_type cpp17_type.tc
+check reject unknown_trigger unknown_trigger.tc
 for LANGUAGE in C C++ C++17 ; do
 	check protect_common_files $LANGUAGE readonly_include.tc
 	check protect_common_files $LANGUAGE readonly_nested.tc

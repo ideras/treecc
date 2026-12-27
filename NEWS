@@ -21,6 +21,8 @@
 	  treecc keeps them and fails.  Previously %readonly was ignored.
 	  The class files of the Java target are named after nodes, so they
 	  are not protected.
+	* Fix a crash after an operation with several triggers names a
+	  trigger type that does not exist.
 
 0.3.10 (3 March 2007)
 

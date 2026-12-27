@@ -198,6 +198,8 @@ EXTRA_DIST= run_tests \
 			input_files/run_tests \
 			input_files/second_valid.tc \
 			input_files/third_valid.tc \
+			input_files/unknown_trigger.err \
+			input_files/unknown_trigger.tc \
 			input_files/valid_include.tc
 	
 noinst_PROGRAMS = test_input test_parse test_output normalize
