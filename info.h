@@ -135,6 +135,7 @@ struct _tagTreeCCOperation
 	char		   *filename;	/* File where the operation is declared */
 	long			linenum;	/* Line where the operation is declared */
 	TreeCCOperation *nextHash;	/* Next in the operation hash table */
+	TreeCCOperation *nextDeclared;
 	TreeCCOperationCase *firstCase; /* First case associated with operation */
 	TreeCCOperationCase *lastCase;  /* Last case associated with operation */
 	TreeCCOperationCase **sortedCases; /* Cases sorted for non-virtual ops */
@@ -272,6 +273,9 @@ typedef struct _tagTreeCCContext
 	int ownership;
 
 	char *ptr_name;
+
+	TreeCCOperation *firstOperation;
+	TreeCCOperation *lastOperation;
 
 	TreeCCOptionUse *firstOptionUse;
 	TreeCCOptionUse *lastOptionUse;

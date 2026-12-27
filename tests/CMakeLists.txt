@@ -25,7 +25,7 @@ set(PARSE_TESTS
 
 set(OUTPUT_TESTS
     output1 output2 output3 output4 output5 output6 output7 output8 output9 output10
-    output11 output12 output13 output14 output15 output16 output17 output18 output19
+    output11 output12 output13 output14 output15 output16 output17 output18 output19 output20
 )
 
 foreach(test ${INPUT_TESTS})

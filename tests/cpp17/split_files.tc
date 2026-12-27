@@ -13,6 +13,7 @@
 
 %{
 #include "split_statements.h"
+#include <algorithm>
 %}
 
 %enum operator_code =
@@ -26,6 +27,14 @@
 {
 	int num;
 }
+
+%operation int measure::depth(expression *e)
+
+depth(intnum) { return 1; }
+
+%operation %virtual owned<expression> simplify(expression *e, context &state) = {nullptr}
+
+simplify(expression) { return nullptr; }
 
 %header "split_statements.h"
 %output "split_statements.cc"
@@ -44,3 +53,17 @@
 	owned<expression> left;
 	owned<expression> right;
 }
+
+simplify(binary)
+{
+	int sum = measure::total(e);
+	return state.intnumCreate(sum);
+}
+
+depth(binary) { return 1 + std::max(measure::depth(e->left.get()), measure::depth(e->right.get())); }
+
+%operation int measure::total(expression *e)
+
+total(intnum) { return e->num; }
+
+total(binary) { return measure::total(e->left.get()) + measure::total(e->right.get()); }

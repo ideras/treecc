@@ -1,0 +1,123 @@
+%option lang = "C++17"
+
+%decls %{
+#include <map>
+#include <optional>
+#include <string>
+
+using environment = std::map<std::string, int>;
+%}
+
+%{
+#include "operations.h"
+%}
+
+%enum type_code =
+{
+	int_type,
+	float_type,
+	text_type
+}
+
+%node expression %abstract %typedef
+
+%node binary expression %abstract =
+{
+	ptr<expression> left;
+	ptr<expression> right;
+}
+
+%node plus binary
+
+%node times binary
+
+%node intnum expression =
+{
+	int num;
+}
+
+%node assign expression =
+{
+	std::string name;
+	ptr<expression> value;
+}
+
+%operation std::string to_string(expression *e)
+
+to_string(binary)
+{
+	return to_string(e->left.get()) + (e->as<plus>() ? " + " : " * ") + to_string(e->right.get());
+}
+
+to_string(intnum) { return std::to_string(e->num); }
+
+to_string(assign) { return e->name + " = " + to_string(e->value.get()); }
+
+%operation int Evaluator::evaluate(expression *e, environment &variables) = {-1}
+
+evaluate(plus)
+{
+	return Evaluator::evaluate(e->left.get(), variables) + Evaluator::evaluate(e->right.get(), variables);
+}
+
+evaluate(times)
+{
+	return Evaluator::evaluate(e->left.get(), variables) * Evaluator::evaluate(e->right.get(), variables);
+}
+
+evaluate(intnum) { return e->num; }
+
+evaluate(assign)
+{
+	return variables[e->name] = Evaluator::evaluate(e->value.get(), variables);
+}
+
+%operation std::optional<int> Evaluator::constant(expression *e) = {std::nullopt}
+
+constant(expression) { return std::nullopt; }
+
+constant(intnum) { return e->num; }
+
+%operation ptr<expression> replace_right(expression *e, const ptr<expression> &unused, ptr<expression> child, int)
+
+replace_right(expression) { return child; }
+
+replace_right(binary)
+{
+	std::swap(e->right, child);
+	return child;
+}
+
+%operation int consume(int depth, [expression *e], const ptr<expression> child) = {0}
+
+consume(expression) { return depth + child->as<intnum>()->num; }
+
+%operation void Counter::count(expression *, int &total)
+
+count(expression) { ++total; }
+
+count(binary)
+{
+	Counter::count(P1__->left.get(), total);
+	Counter::count(P1__->right.get(), total);
+}
+
+%operation void ignore(expression *e) = {}
+
+ignore(expression) { }
+
+%operation int answer()
+
+answer() { return 42; }
+
+%operation const char *type_name(type_code)
+
+type_name(int_type) { return "int"; }
+
+type_name(type_code) { return "other"; }
+
+%operation int &counter_of([type_code code], int &first, int &second) = {second}
+
+counter_of(int_type), counter_of(float_type) { return first; }
+
+counter_of(text_type) { return second; }

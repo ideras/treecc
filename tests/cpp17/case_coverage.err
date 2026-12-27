@@ -1,0 +1,3 @@
+case_coverage.tc:15: node type `intnum' is not handled in operation `size'
+case_coverage.tc:23: node type `expression' is handled multiple times for operation `depth'
+case_coverage.tc:25: case `green, intnum' is missing from operation `paint'

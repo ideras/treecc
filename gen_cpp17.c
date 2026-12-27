@@ -22,6 +22,7 @@
 #include "input.h"
 #include "info.h"
 #include "gen.h"
+#include "gen_cpp17.h"
 
 #ifdef __cplusplus
 extern "C" {
@@ -36,10 +37,14 @@ static void WriteHeaderStart(TreeCCStream *stream)
 	TreeCCStreamPrint(stream, "\n#include <memory>\n#include <string>\n#include <utility>\n\n");
 }
 
-static void WriteSourceStart(TreeCCStream *stream)
+static void WriteSourceStart(TreeCCContext *context, TreeCCStream *stream)
 {
 	TreeCCStreamSourceTop(stream);
 	TreeCCStreamPrint(stream, "\n");
+	if(TreeCCCpp17SourceThrows(context, stream))
+	{
+		TreeCCStreamPrint(stream, "#include <stdexcept>\n\n");
+	}
 }
 
 static void WriteStreamStarts(TreeCCContext *context)
@@ -53,7 +58,7 @@ static void WriteStreamStarts(TreeCCContext *context)
 		}
 		else
 		{
-			WriteSourceStart(stream);
+			WriteSourceStart(context, stream);
 		}
 		if(context->namespace)
 		{
@@ -185,17 +190,17 @@ static int IsConstValue(const char *type)
 		   (length > 6 && !strcmp(type + length - 6, " const"));
 }
 
-static void WriteParameterType(TreeCCStream *stream, const TreeCCField *field)
+void TreeCCCpp17WriteMovableType(TreeCCStream *stream, char *type)
 {
-	if(IsConstValue(field->type))
+	if(IsConstValue(type))
 	{
 		TreeCCStreamPrint(stream, "std::remove_const_t<");
-		TreeCCStreamCode(stream, field->type);
+		TreeCCStreamCode(stream, type);
 		TreeCCStreamPrint(stream, ">");
 	}
 	else
 	{
-		TreeCCStreamCode(stream, field->type);
+		TreeCCStreamCode(stream, type);
 	}
 }
 
@@ -204,8 +209,7 @@ typedef void (*FieldWriter)(TreeCCStream *stream, const TreeCCField *field);
 static void WriteFactoryParameter(TreeCCStream *stream,
 								  const TreeCCField *field)
 {
-	WriteParameterType(stream, field);
-	TreeCCStreamPrint(stream, " %s", field->name);
+	TreeCCCpp17WriteMovableDeclaration(stream, field->type, field->name);
 }
 
 static void WriteConstructorParameter(TreeCCStream *stream,
@@ -219,7 +223,7 @@ static void WriteFactoryArgument(TreeCCStream *stream,
 								 const TreeCCField *field)
 {
 	TreeCCStreamPrint(stream, "std::forward<");
-	WriteParameterType(stream, field);
+	TreeCCCpp17WriteMovableType(stream, field->type);
 	TreeCCStreamPrint(stream, ">(%s)", field->name);
 }
 
@@ -227,7 +231,7 @@ static void WriteConstructorArgument(TreeCCStream *stream,
 									 const TreeCCField *field)
 {
 	TreeCCStreamPrint(stream, "std::forward<");
-	WriteParameterType(stream, field);
+	TreeCCCpp17WriteMovableType(stream, field->type);
 	TreeCCStreamPrint(stream, ">(%s__)", field->name);
 }
 
@@ -313,8 +317,8 @@ static void DeclareFields(TreeCCStream *stream, const TreeCCNode *node)
 	for(field = node->fields; field != 0; field = field->next)
 	{
 		TreeCCStreamPrint(stream, "\t");
-		TreeCCStreamCode(stream, field->type);
-		TreeCCStreamPrint(stream, " %s;\n", field->name);
+		TreeCCCpp17WriteDeclaration(stream, field->type, field->name);
+		TreeCCStreamPrint(stream, ";\n");
 	}
 	if(node->fields)
 	{
@@ -363,6 +367,7 @@ static void DeclareClass(TreeCCContext *context, TreeCCNode *node)
 	{
 		DeclareRootMethods(context, stream, node);
 	}
+	TreeCCCpp17DeclareVirtuals(context, node);
 	DeclareConstructor(context, stream, node);
 	if(HasLocation(context, node))
 	{
@@ -488,6 +493,7 @@ static void ImplementClass(TreeCCContext *context, TreeCCNode *node)
 	{
 		ImplementLocationMethods(node->source, node->name);
 	}
+	TreeCCCpp17ImplementVirtuals(context, node);
 }
 
 static void DeclareFactory(TreeCCContext *context, TreeCCNode *node)
@@ -561,11 +567,14 @@ static void GenerateCommonHeader(TreeCCContext *context)
 
 void TreeCCGenerateCpp17(TreeCCContext *context)
 {
+	TreeCCCpp17NameParameters(context);
 	WriteStreamStarts(context);
 	GenerateCommonHeader(context);
 	TreeCCNodeVisitAll(context, DeclareClass);
+	TreeCCCpp17DeclareNonVirtuals(context);
 	ImplementStateType(context);
 	TreeCCNodeVisitAll(context, ImplementClass);
+	TreeCCCpp17ImplementNonVirtuals(context);
 	WriteStreamEnds(context);
 }
 
