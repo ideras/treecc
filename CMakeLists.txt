@@ -49,6 +49,8 @@ set(SKELETON_FILES
     ${CMAKE_CURRENT_SOURCE_DIR}/etc/c_skel.h
     ${CMAKE_CURRENT_SOURCE_DIR}/etc/cpp_skel.cc
     ${CMAKE_CURRENT_SOURCE_DIR}/etc/cpp_skel.h
+    ${CMAKE_CURRENT_SOURCE_DIR}/etc/cpp17_skel.cc
+    ${CMAKE_CURRENT_SOURCE_DIR}/etc/cpp17_skel.h
     ${CMAKE_CURRENT_SOURCE_DIR}/etc/c_gc_skel.h
     ${CMAKE_CURRENT_SOURCE_DIR}/etc/c_gc_skel.c
     ${CMAKE_CURRENT_SOURCE_DIR}/etc/cpp_gc_skel.h

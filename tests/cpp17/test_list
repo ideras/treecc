@@ -9,7 +9,7 @@ reject unsupported_command_line -O block_size=100
 reject ownership_other_language
 reject ownership_values
 reject arena_command_line -O lang=C++17 -O ownership=arena
-accept field_types
+run field_types
 accept operation_types
 reject node_by_value
 reject c_arrays
@@ -18,3 +18,14 @@ reject incomplete_fields
 reject incomplete_operations
 reject missing_operation_names
 reject trigger_types
+run tree
+run locations
+run no_locations
+run kinds
+run_shared shared_children
+fails_to_compile invalid_uses COPY_NODE
+fails_to_compile invalid_uses MOVE_NODE
+fails_to_compile invalid_uses ASSIGN_NODE
+fails_to_compile invalid_uses CONSTRUCT_NODE
+fails_to_compile invalid_uses CREATE_ABSTRACT_NODE
+run split_files

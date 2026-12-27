@@ -1,0 +1,46 @@
+%option lang = "C++17"
+%option namespace = ast
+%option state_type = context
+%option ptr_name = owned
+%option base_type = printable
+
+%header "split_common.h"
+%output "split_common.cc"
+
+%decls %{
+#include "printable.h"
+%}
+
+%{
+#include "split_statements.h"
+%}
+
+%enum operator_code =
+{
+	add
+}
+
+%node expression %abstract %typedef
+
+%node intnum expression =
+{
+	int num;
+}
+
+%header "split_statements.h"
+%output "split_statements.cc"
+
+%decls %{
+#include "split_common.h"
+%}
+
+%{
+#include "split_statements.h"
+%}
+
+%node binary expression =
+{
+	operator_code code;
+	owned<expression> left;
+	owned<expression> right;
+}

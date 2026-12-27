@@ -25,14 +25,45 @@ WORK=`mktemp -d` || exit 1
 trap 'rm -rf "$WORK"' 0
 trap 'exit 1' 1 2 15
 
+unset LD_PRELOAD
+WARNINGS="-std=c++17 -Wall -Wextra -Werror"
+
+find_compiler()
+{
+	echo "#include <optional>" >"$WORK/probe.cc"
+	echo "int main() { return std::optional<int>(0).value(); }" >>"$WORK/probe.cc"
+	for CANDIDATE in "$CXX" c++ g++ clang++; do
+		if test -n "$CANDIDATE" && probe "$CANDIDATE" $WARNINGS; then
+			COMPILER="$CANDIDATE $WARNINGS"
+			return 0
+		fi
+	done
+	return 1
+}
+
+probe()
+{
+	$* -o "$WORK/probe" "$WORK/probe.cc" >/dev/null 2>&1 &&
+		"$WORK/probe" >/dev/null 2>&1
+}
+
+add_sanitizers()
+{
+	SANITIZERS="-g -fsanitize=address,undefined -fno-sanitize-recover=all"
+	if probe $COMPILER $SANITIZERS ; then
+		COMPILER="$COMPILER $SANITIZERS"
+	fi
+}
+
 run_treecc()
 {
 	NAME=$1
 	shift
 	rm -rf "$WORK/out"
 	mkdir "$WORK/out"
-	(cd "$CASES" && "$TREECC" "$@" -o "$WORK/out/$NAME.cc" \
-		-h "$WORK/out/$NAME.h" "$NAME.tc") 2>"$WORK/errors"
+	cp "$CASES/$NAME.tc" "$WORK/out"
+	(cd "$WORK/out" && "$TREECC" "$@" -o "$NAME.cc" \
+		-h "$NAME.h" "$NAME.tc") 2>"$WORK/errors"
 }
 
 accept()
@@ -47,16 +78,68 @@ reject()
 		echo "expected exit status 1"
 		return 1
 	fi
-	if test -n "`ls "$WORK/out"`" ; then
+	if test "`ls "$WORK/out"`" != "$1.tc" ; then
 		echo "output was generated for a rejected input"
 		return 1
 	fi
 	diff "$CASES/$1.err" "$WORK/errors"
 }
 
+compile_case()
+{
+	$COMPILER -I"$WORK/out" -I"$CASES" "$@"
+}
+
+run_program()
+{
+	accept "$@" &&
+		compile_case -o "$WORK/program" "$WORK"/out/*.cc "$CASES/$1.cc" &&
+		ASAN_OPTIONS=detect_leaks=1 "$WORK/program" >"$WORK/output" &&
+		diff "$CASES/$1.out" "$WORK/output"
+}
+
+run()
+{
+	run_program "$@" -O ownership=unique &&
+		run_program "$@" -O ownership=shared
+}
+
+run_shared()
+{
+	run_program "$@" -O ownership=shared
+}
+
+fails_to_compile()
+{
+	accept "$1" || return 1
+	if ! compile_case -fsyntax-only "$CASES/$1.cc" ; then
+		echo "the program does not compile without the invalid code"
+		return 1
+	fi
+	if compile_case -fsyntax-only -D"$2" "$CASES/$1.cc" 2>/dev/null ; then
+		echo "the invalid code $2 compiled"
+		return 1
+	fi
+}
+
+needs_compiler()
+{
+	case $1 in
+		run*|fails_to_compile) return 0 ;;
+		*) return 1 ;;
+	esac
+}
+
+COMPILER=
+if find_compiler ; then
+	add_sanitizers
+fi
+
 STATUS=0
 while read EXPECTATION NAME ARGS; do
-	if $EXPECTATION $NAME $ARGS >"$WORK/report" 2>&1 ; then
+	if test -z "$COMPILER" && needs_compiler $EXPECTATION ; then
+		echo "$EXPECTATION $NAME: skipped, no C++17 compiler"
+	elif $EXPECTATION $NAME $ARGS >"$WORK/report" 2>&1 ; then
 		echo "$EXPECTATION $NAME: ok"
 	else
 		echo "$EXPECTATION $NAME: failed"

@@ -1,4 +1,16 @@
 %option lang = "C++17"
+
+%decls %{
+#include <array>
+#include <functional>
+#include <map>
+#include <vector>
+%}
+
+%{
+#include "field_types.h"
+%}
+
 %node expression %abstract %typedef
 
 %enum color =
@@ -30,4 +42,11 @@
 		split;
 	%nocreate std::vector<int> later = {std::vector<int>{1, 2}};
 	%nocreate std::string unset;
+	const ptr<expression> constant;
+	ptr<expression> const trailing;
+	%nocreate int zero;
+	%nocreate expression *nobody;
+	%nocreate size_t length = {name.size()};
 }
+
+%node leaf expression

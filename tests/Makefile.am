@@ -89,6 +89,8 @@ EXTRA_DIST= run_tests \
 			cpp17/arena_command_line.tc \
 			cpp17/c_arrays.err \
 			cpp17/c_arrays.tc \
+			cpp17/field_types.cc \
+			cpp17/field_types.out \
 			cpp17/field_types.tc \
 			cpp17/function_declarators.err \
 			cpp17/function_declarators.tc \
@@ -96,6 +98,11 @@ EXTRA_DIST= run_tests \
 			cpp17/incomplete_fields.tc \
 			cpp17/incomplete_operations.err \
 			cpp17/incomplete_operations.tc \
+			cpp17/invalid_uses.cc \
+			cpp17/invalid_uses.tc \
+			cpp17/kinds.cc \
+			cpp17/kinds.out \
+			cpp17/kinds.tc \
 			cpp17/lang_after_enum.err \
 			cpp17/lang_after_enum.tc \
 			cpp17/lang_after_node.err \
@@ -104,8 +111,14 @@ EXTRA_DIST= run_tests \
 			cpp17/lang_changed_after_node.tc \
 			cpp17/lang_command_line.tc \
 			cpp17/lang_option.tc \
+			cpp17/locations.cc \
+			cpp17/locations.out \
+			cpp17/locations.tc \
 			cpp17/missing_operation_names.err \
 			cpp17/missing_operation_names.tc \
+			cpp17/no_locations.cc \
+			cpp17/no_locations.out \
+			cpp17/no_locations.tc \
 			cpp17/node_by_value.err \
 			cpp17/node_by_value.tc \
 			cpp17/operation_types.tc \
@@ -113,8 +126,19 @@ EXTRA_DIST= run_tests \
 			cpp17/ownership_other_language.tc \
 			cpp17/ownership_values.err \
 			cpp17/ownership_values.tc \
+			cpp17/printable.h \
+			cpp17/probe.h \
 			cpp17/run_tests \
+			cpp17/shared_children.cc \
+			cpp17/shared_children.out \
+			cpp17/shared_children.tc \
+			cpp17/split_files.cc \
+			cpp17/split_files.out \
+			cpp17/split_files.tc \
 			cpp17/test_list \
+			cpp17/tree.cc \
+			cpp17/tree.out \
+			cpp17/tree.tc \
 			cpp17/trigger_types.err \
 			cpp17/trigger_types.tc \
 			cpp17/unsupported_command_line.err \
