@@ -217,16 +217,6 @@ void TreeCCCpp17WriteMovableType(TreeCCStream *stream, char *type)
 	}
 }
 
-static void WriteGlobalName(const TreeCCContext *context, TreeCCStream *stream,
-							const char *name)
-{
-	if(context->namespace)
-	{
-		TreeCCStreamPrint(stream, "::%s", context->namespace);
-	}
-	TreeCCStreamPrint(stream, "::%s", name);
-}
-
 typedef void (*FieldWriter)(TreeCCStream *stream, const TreeCCField *field);
 
 static void WritePublicParameter(TreeCCStream *stream,
@@ -409,8 +399,7 @@ static void DeclareClass(TreeCCContext *context, TreeCCNode *node)
 static void WriteBaseInitializer(TreeCCContext *context, TreeCCStream *stream,
 								 const TreeCCNode *node)
 {
-	WriteGlobalName(context, stream, node->parent->name);
-	TreeCCStreamPrint(stream, "(");
+	TreeCCStreamPrint(stream, "%s(", node->parent->name);
 	if(context->track_lines)
 	{
 		TreeCCStreamPrint(stream, "%s__state", context->yy_replacement);
@@ -473,19 +462,10 @@ static void ImplementConstructor(TreeCCContext *context, TreeCCStream *stream,
 	TreeCCStreamPrint(stream, "\n{\n}\n\n");
 }
 
-static void WriteKind(const TreeCCContext *context, TreeCCStream *stream,
-					  const TreeCCNode *node)
-{
-	WriteGlobalName(context, stream, node->name);
-	TreeCCStreamPrint(stream, "_kind");
-}
-
-static void ImplementIsA(const TreeCCContext *context, TreeCCStream *stream,
-						 const TreeCCNode *node)
+static void ImplementIsA(TreeCCStream *stream, const TreeCCNode *node)
 {
 	TreeCCStreamPrint(stream, "bool %s::isA(int kind__) const\n", node->name);
-	TreeCCStreamPrint(stream, "{\n\treturn kind__ == ");
-	WriteKind(context, stream, node);
+	TreeCCStreamPrint(stream, "{\n\treturn kind__ == %s_kind", node->name);
 	if(node->parent)
 	{
 		TreeCCStreamPrint(stream, " || %s::isA(kind__)", node->parent->name);
@@ -517,14 +497,12 @@ static void ImplementLocationMethods(const TreeCCContext *context,
 	TreeCCStreamPrint(stream, "{\n\t%s__linenum = linenum__;\n}\n\n", yy);
 }
 
-static void ImplementMethods(const TreeCCContext *context, TreeCCStream *stream,
-							 const TreeCCNode *node)
+static void ImplementMethods(TreeCCStream *stream, const TreeCCNode *node)
 {
 	const char *name = node->name;
 	TreeCCStreamPrint(stream, "%s::~%s() = default;\n\n", name, name);
-	TreeCCStreamPrint(stream, "int %s::getKind() const\n{\n\treturn ", name);
-	WriteKind(context, stream, node);
-	TreeCCStreamPrint(stream, ";\n}\n\n");
+	TreeCCStreamPrint(stream, "int %s::getKind() const\n", name);
+	TreeCCStreamPrint(stream, "{\n\treturn %s_kind;\n}\n\n", name);
 	TreeCCStreamPrint(stream, "const char *%s::getKindName() const\n", name);
 	TreeCCStreamPrint(stream, "{\n\treturn \"%s\";\n}\n\n", name);
 }
@@ -534,8 +512,8 @@ static void ImplementClass(TreeCCContext *context, TreeCCNode *node)
 	if(IsClass(node))
 	{
 		ImplementConstructor(context, node->source, node);
-		ImplementMethods(context, node->source, node);
-		ImplementIsA(context, node->source, node);
+		ImplementMethods(node->source, node);
+		ImplementIsA(node->source, node);
 	}
 	if(IsClass(node) && HasLocation(context, node))
 	{

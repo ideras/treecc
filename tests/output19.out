@@ -120,7 +120,7 @@ expression::~expression() = default;
 
 int expression::getKind() const
 {
-	return ::ast::expression_kind;
+	return expression_kind;
 }
 
 const char *expression::getKindName() const
@@ -130,11 +130,11 @@ const char *expression::getKindName() const
 
 bool expression::isA(int kind__) const
 {
-	return kind__ == ::ast::expression_kind;
+	return kind__ == expression_kind;
 }
 
 painted::painted(color shade__, std::remove_const_t<const owned<expression>> inner__)
-	: ::ast::expression(),
+	: expression(),
 	  shade(std::forward<color>(shade__)),
 	  inner(std::forward<std::remove_const_t<const owned<expression>>>(inner__)),
 	  uses()
@@ -145,7 +145,7 @@ painted::~painted() = default;
 
 int painted::getKind() const
 {
-	return ::ast::painted_kind;
+	return painted_kind;
 }
 
 const char *painted::getKindName() const
@@ -155,7 +155,7 @@ const char *painted::getKindName() const
 
 bool painted::isA(int kind__) const
 {
-	return kind__ == ::ast::painted_kind || expression::isA(kind__);
+	return kind__ == painted_kind || expression::isA(kind__);
 }
 
 }

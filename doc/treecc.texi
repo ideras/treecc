@@ -3186,7 +3186,8 @@ Each node type becomes a class with public fields.  A node cannot be
 copied or moved; only the @code{ptr} that owns it can.  Constructors are not
 public, so nodes are always created by the state object
 (@pxref{C++17 State}).  A field cannot have the same name as one of the
-methods below.
+methods below, as the @samp{NAME_kind} constant of its node type, or as its
+parent node type.
 
 @table @code
 @item template<class T> T *as()
