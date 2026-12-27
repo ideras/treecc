@@ -59,16 +59,15 @@ run_treecc()
 {
 	NAME=$1
 	shift
-	rm -rf "$WORK/out"
-	mkdir "$WORK/out"
-	cp "$CASES/$NAME.tc" "$WORK/out"
-	(cd "$WORK/out" && "$TREECC" "$@" -o "$NAME.cc" \
-		-h "$NAME.h" "$NAME.tc") 2>"$WORK/errors"
+	mkdir "$JOB/out"
+	cp "$CASES/$NAME.tc" "$JOB/out"
+	(cd "$JOB/out" && "$TREECC" "$@" -o "$NAME.cc" \
+		-h "$NAME.h" "$NAME.tc") 2>"$JOB/errors"
 }
 
 accept()
 {
-	run_treecc "$@" && diff /dev/null "$WORK/errors"
+	run_treecc "$@" && diff /dev/null "$JOB/errors"
 }
 
 reject()
@@ -78,30 +77,29 @@ reject()
 		echo "expected exit status 1"
 		return 1
 	fi
-	if test "`ls "$WORK/out"`" != "$1.tc" ; then
+	if test "`ls "$JOB/out"`" != "$1.tc" ; then
 		echo "output was generated for a rejected input"
 		return 1
 	fi
-	diff "$CASES/$1.err" "$WORK/errors"
+	diff "$CASES/$1.err" "$JOB/errors"
 }
 
 compile_case()
 {
-	$COMPILER -I"$WORK/out" -I"$CASES" "$@"
+	$COMPILER -I"$JOB/out" -I"$CASES" "$@"
 }
 
 run_program()
 {
 	accept "$@" &&
-		compile_case -o "$WORK/program" "$WORK"/out/*.cc "$CASES/$1.cc" &&
-		ASAN_OPTIONS=detect_leaks=1 "$WORK/program" >"$WORK/output" &&
-		diff "$CASES/$1.out" "$WORK/output"
+		compile_case -o "$JOB/program" "$JOB"/out/*.cc "$CASES/$1.cc" &&
+		ASAN_OPTIONS=detect_leaks=1 "$JOB/program" >"$JOB/output" &&
+		diff "$CASES/$1.out" "$JOB/output"
 }
 
-run()
+run_unique()
 {
-	run_program "$@" -O ownership=unique &&
-		run_program "$@" -O ownership=shared
+	run_program "$@" -O ownership=unique
 }
 
 run_shared()
@@ -130,21 +128,70 @@ needs_compiler()
 	esac
 }
 
+list_jobs()
+{
+	while read EXPECTATION CASE; do
+		if test "$EXPECTATION" = run ; then
+			echo "run_unique $CASE"
+			echo "run_shared $CASE"
+		else
+			echo "$EXPECTATION $CASE"
+		fi
+	done <"$CASES/test_list"
+}
+
+run_job()
+{
+	if test -z "$COMPILER" && needs_compiler "$1" ; then
+		echo "skipped, no C++17 compiler" >"$JOB/result"
+	elif "$@" >"$JOB/report" 2>&1 ; then
+		echo "ok" >"$JOB/result"
+	else
+		echo "failed" >"$JOB/result"
+	fi
+}
+
+run_unclaimed_jobs()
+{
+	NUMBER=0
+	while read EXPECTATION CASE; do
+		NUMBER=`expr $NUMBER + 1`
+		JOB="$WORK/job$NUMBER"
+		if mkdir "$JOB" 2>/dev/null ; then
+			run_job $EXPECTATION $CASE </dev/null
+		fi
+	done <"$WORK/jobs"
+}
+
+report_jobs()
+{
+	STATUS=0
+	NUMBER=0
+	while read EXPECTATION CASE; do
+		NUMBER=`expr $NUMBER + 1`
+		JOB="$WORK/job$NUMBER"
+		RESULT=`cat "$JOB/result" 2>/dev/null || echo "did not finish"`
+		echo "$EXPECTATION $CASE: $RESULT"
+		case $RESULT in
+			ok|skipped*) ;;
+			*)
+				cat "$JOB/report"
+				STATUS=1
+				;;
+		esac
+	done <"$WORK/jobs"
+	return $STATUS
+}
+
 COMPILER=
 if find_compiler ; then
 	add_sanitizers
 fi
 
-STATUS=0
-while read EXPECTATION NAME ARGS; do
-	if test -z "$COMPILER" && needs_compiler $EXPECTATION ; then
-		echo "$EXPECTATION $NAME: skipped, no C++17 compiler"
-	elif $EXPECTATION $NAME $ARGS >"$WORK/report" 2>&1 ; then
-		echo "$EXPECTATION $NAME: ok"
-	else
-		echo "$EXPECTATION $NAME: failed"
-		cat "$WORK/report"
-		STATUS=1
-	fi
-done <"$CASES/test_list"
-exit $STATUS
+list_jobs >"$WORK/jobs"
+for WORKER in 1 2 3 4; do
+	run_unclaimed_jobs &
+done
+wait
+report_jobs
+exit $?
