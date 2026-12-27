@@ -171,6 +171,13 @@ EXTRA_DIST= run_tests \
 			input_files/nested_include.tc \
 			input_files/nested_include_inner.tc \
 			input_files/nested_include_middle.tc \
+			input_files/readonly_absent.tc \
+			input_files/readonly_common.tc \
+			input_files/readonly_include.err \
+			input_files/readonly_include.tc \
+			input_files/readonly_later.tc \
+			input_files/readonly_nested.tc \
+			input_files/readonly_nested_middle.tc \
 			input_files/run_tests \
 			input_files/second_valid.tc \
 			input_files/third_valid.tc \

@@ -1,0 +1,3 @@
+%header "common.h"
+%output "common.cc"
+%node common %typedef
