@@ -80,8 +80,64 @@ else()
     message(STATUS "Yacc and/or Lex not found - skipping examples")
 endif()
 
+include(CheckLanguage)
+find_package(BISON 3.2 QUIET)
+find_package(FLEX QUIET)
+check_language(CXX)
+if(CMAKE_CXX_COMPILER)
+    enable_language(CXX)
+endif()
+
+if(NOT BISON_FOUND)
+    message(STATUS "Bison 3.2 or later not found - skipping the C++17 example")
+elseif(NOT FLEX_FOUND)
+    message(STATUS "Flex not found - skipping the C++17 example")
+elseif(NOT "cxx_std_17" IN_LIST CMAKE_CXX_COMPILE_FEATURES)
+    message(STATUS "C++17 compiler not found - skipping the C++17 example")
+else()
+    add_custom_command(
+        OUTPUT ${CMAKE_CURRENT_BINARY_DIR}/gram_cpp17.cc ${CMAKE_CURRENT_BINARY_DIR}/gram_cpp17.hh
+        COMMAND ${BISON_EXECUTABLE} -d -o ${CMAKE_CURRENT_BINARY_DIR}/gram_cpp17.cc ${CMAKE_CURRENT_SOURCE_DIR}/gram_cpp17.yy
+        DEPENDS gram_cpp17.yy
+        COMMENT "Generating C++17 parser"
+    )
+
+    add_custom_command(
+        OUTPUT ${CMAKE_CURRENT_BINARY_DIR}/scan_cpp17.cc
+        COMMAND ${FLEX_EXECUTABLE} -o ${CMAKE_CURRENT_BINARY_DIR}/scan_cpp17.cc ${CMAKE_CURRENT_SOURCE_DIR}/scan_cpp17.ll
+        DEPENDS scan_cpp17.ll
+        COMMENT "Generating C++17 lexer"
+    )
+
+    add_custom_command(
+        OUTPUT ${CMAKE_CURRENT_BINARY_DIR}/expr_cpp17.cc ${CMAKE_CURRENT_BINARY_DIR}/expr_cpp17.h
+        COMMAND $<TARGET_FILE:treecc> -o ${CMAKE_CURRENT_BINARY_DIR}/expr_cpp17.cc -h ${CMAKE_CURRENT_BINARY_DIR}/expr_cpp17.h ${CMAKE_CURRENT_SOURCE_DIR}/expr_cpp17.tc
+        DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/expr_cpp17.tc treecc
+        COMMENT "Generating C++17 AST files from expr_cpp17.tc"
+    )
+
+    add_executable(expr_cpp17
+        ${CMAKE_CURRENT_BINARY_DIR}/gram_cpp17.cc
+        ${CMAKE_CURRENT_BINARY_DIR}/gram_cpp17.hh
+        ${CMAKE_CURRENT_BINARY_DIR}/scan_cpp17.cc
+        ${CMAKE_CURRENT_BINARY_DIR}/expr_cpp17.cc
+        ${CMAKE_CURRENT_BINARY_DIR}/expr_cpp17.h
+    )
+
+    target_include_directories(expr_cpp17 PRIVATE ${CMAKE_CURRENT_BINARY_DIR})
+    target_compile_features(expr_cpp17 PRIVATE cxx_std_17)
+
+    add_test(
+        NAME cpp17_example
+        COMMAND ${CMAKE_COMMAND} -E env
+            srcdir=${CMAKE_CURRENT_SOURCE_DIR}
+            EXPR_CPP17=$<TARGET_FILE:expr_cpp17>
+            ${CMAKE_CURRENT_SOURCE_DIR}/run_cpp17_example
+    )
+endif()
+
 install(FILES 
-    expr_c.tc expr_cpp.tc expr_java.tc expr_cs.tc expr_ruby.tc expr_python.tc
-    gram_c.y gram_cpp.yy scan_c.l scan_cpp.ll
+    expr_c.tc expr_cpp.tc expr_cpp17.tc expr_cpp17.in expr_java.tc expr_cs.tc expr_ruby.tc expr_python.tc
+    gram_c.y gram_cpp.yy gram_cpp17.yy scan_c.l scan_cpp.ll scan_cpp17.ll
     eval_value.java mkjava mkcsharp README
     DESTINATION ${CMAKE_INSTALL_DOCDIR}/examples)

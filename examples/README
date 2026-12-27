@@ -11,6 +11,11 @@ expr_cpp.tc     Treecc input file for the C++ version of the example
 gram_cpp.yy     Yacc input file for the C++ version of the example
 scan_cpp.ll     Lex input file for the C++ version of the example
 
+expr_cpp17.tc   Treecc input file for the C++17 version of the example
+gram_cpp17.yy   Bison input file for the C++17 version of the example
+scan_cpp17.ll   Flex input file for the C++17 version of the example
+expr_cpp17.in   Sample input for the C++17 version of the example
+
 expr_java.tc    Treecc input file for the Java version of the example
 eval_value.java Helper class used by the Java version of the example
 mkjava          Shell script for building the Java version of the example
@@ -28,3 +33,28 @@ The Java and C# versions build and compile, but cannot run because
 they don't yet have lexing or parsing support.
 
 The Java version is built in a subdirectory called "outjava".
+
+The C++17 example is a calculator with variables, blocks, type inference,
+evaluation and constant folding.  CMake and "configure" build it when Bison
+3.2 or later, Flex and a C++17 compiler are available, and otherwise say why
+they skip it.  Treecc itself needs none of them.  To build it by hand:
+
+    treecc -o expr_cpp17.cc -h expr_cpp17.h expr_cpp17.tc
+    bison -d -o gram_cpp17.cc gram_cpp17.yy
+    flex -o scan_cpp17.cc scan_cpp17.ll
+    c++ -std=c++17 -o expr_cpp17 expr_cpp17.cc gram_cpp17.cc scan_cpp17.cc
+    ./expr_cpp17 expr_cpp17.in
+
+For every expression statement it prints the expression after folding and its
+value, so "x * (10 - 4);" prints "(x * 6) = 42" when x is 7.
+
+Things to look for in the C++17 example:
+
+  - "ptr<expression>" fields own their children.  Operations receive plain
+    pointers, which only refer to a node.
+  - "fold" returns the node that replaces its argument, or an empty pointer
+    to keep the original.  "fold_child" stores the replacement.
+  - "const_value" returns an empty std::optional when the value is not known
+    before the program runs, which is different from zero.
+  - The grammar moves values automatically, so its actions do not need
+    std::move.  Each "$n" can therefore be used only once in an action.

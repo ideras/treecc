@@ -123,9 +123,9 @@ install(FILES ${SKELETON_FILES} DESTINATION ${CMAKE_INSTALL_DATADIR}/treecc/skel
 
 add_subdirectory(etc)
 add_subdirectory(doc)
-add_subdirectory(examples)
 
 enable_testing()
+add_subdirectory(examples)
 add_subdirectory(tests)
 
 set(CPACK_PACKAGE_NAME "treecc")

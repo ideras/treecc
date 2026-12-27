@@ -65,6 +65,7 @@ TreeCC now supports **CMake** as an alternative build system alongside the tradi
 * CMake **3.10** or later
 * C compiler (GCC, Clang, or compatible)
 * Optional: `yacc`/`bison` and `lex`/`flex` for examples
+* Optional: Bison **3.2** or later, Flex and a **C++17** compiler for the C++17 example
 
 #### Quick Start
 
@@ -100,6 +101,7 @@ cmake -DBUILD_CPP_EXAMPLE=ON -B build -S .
 * `treecc` — Main TreeCC compiler executable
 * `treecc_static` — Static library containing TreeCC functionality
 * `expr_c` — C expression evaluator example (if `yacc`/`lex` available)
+* `expr_cpp17` — C++17 calculator example (if Bison 3.2 or later, Flex and a C++17 compiler are available)
 * `test_input`, `test_parse`, `test_output`, `normalize` — Test programs
 
 #### Installation
@@ -124,6 +126,20 @@ Then:
 cmake --build build --parallel
 cmake --install build
 ```
+
+---
+
+## The C++17 Example
+
+The [`examples`](examples) directory contains a complete calculator written with
+Flex, Bison and the C++17 output language: [`expr_cpp17.tc`](examples/expr_cpp17.tc),
+[`gram_cpp17.yy`](examples/gram_cpp17.yy) and [`scan_cpp17.ll`](examples/scan_cpp17.ll).
+It needs Bison **3.2** or later, Flex and a **C++17** compiler. **treecc** itself needs
+none of them: a C compiler is enough.
+
+Both build systems build the example and run it as a test when these tools are
+installed. Otherwise they print a message and skip it. See
+[`examples/README`](examples/README) for how to build it by hand.
 
 ---
 

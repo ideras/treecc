@@ -74,6 +74,48 @@ if test "x$YACC" = "xbison -y" ; then
 	EXPR_CPP=expr_cpp
 fi
 
+dnl Determine if we can build the C++17 example.
+AC_PROG_CXX
+AC_CHECK_PROG(BISON, bison, bison)
+AC_CHECK_PROG(FLEX, flex, flex)
+
+AC_MSG_CHECKING([for Bison 3.2 or later])
+bison_3_2=no
+if test -n "$BISON" ; then
+	printf '%%require "3.2"\n%%%%\nstart: ;\n' >conftest.y
+	if $BISON -o conftest.c conftest.y >/dev/null 2>&1 ; then
+		bison_3_2=yes
+	fi
+	rm -f conftest.y conftest.c
+fi
+AC_MSG_RESULT($bison_3_2)
+
+CXX17_FLAGS=-std=c++17
+AC_SUBST(CXX17_FLAGS)
+
+AC_MSG_CHECKING([whether the C++ compiler supports C++17])
+AC_LANG_PUSH([C++])
+saved_CXXFLAGS="$CXXFLAGS"
+CXXFLAGS="$CXXFLAGS $CXX17_FLAGS"
+AC_LINK_IFELSE([AC_LANG_PROGRAM([[#include <optional>]],
+	[[return std::optional<int>(0).value();]])],
+	[compiler_cxx17=yes], [compiler_cxx17=no])
+CXXFLAGS="$saved_CXXFLAGS"
+AC_LANG_POP([C++])
+AC_MSG_RESULT($compiler_cxx17)
+
+build_expr_cpp17=no
+if test $bison_3_2 = no ; then
+	AC_MSG_NOTICE([Bison 3.2 or later not found - skipping the C++17 example])
+elif test -z "$FLEX" ; then
+	AC_MSG_NOTICE([Flex not found - skipping the C++17 example])
+elif test $compiler_cxx17 = no ; then
+	AC_MSG_NOTICE([C++17 compiler not found - skipping the C++17 example])
+else
+	build_expr_cpp17=yes
+fi
+AM_CONDITIONAL([BUILD_EXPR_CPP17], [test $build_expr_cpp17 = yes])
+
 dnl Check for building on a multi os system
 if test x$GCC = xyes ; then
 	multi_os_directory=`$CC -print-multi-os-directory`
