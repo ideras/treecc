@@ -37,9 +37,9 @@ class intnum;
 inline constexpr int expression_kind = 4;
 inline constexpr int intnum_kind = 5;
 
-template<class T> struct yy_kind_of;
-template<> struct yy_kind_of<expression> : std::integral_constant<int, expression_kind> {};
-template<> struct yy_kind_of<intnum> : std::integral_constant<int, intnum_kind> {};
+template<class T> struct yy__kind_of;
+template<> struct yy__kind_of<expression> : std::integral_constant<int, expression_kind> {};
+template<> struct yy__kind_of<intnum> : std::integral_constant<int, intnum_kind> {};
 
 enum class color
 {
@@ -70,12 +70,12 @@ public:
 
 	template<class T> T *as()
 	{
-		return isA(yy_kind_of<std::remove_cv_t<T>>::value) ? static_cast<T *>(this) : nullptr;
+		return isA(yy__kind_of<std::remove_cv_t<T>>::value) ? static_cast<T *>(this) : nullptr;
 	}
 
 	template<class T> const T *as() const
 	{
-		return isA(yy_kind_of<std::remove_cv_t<T>>::value) ? static_cast<const T *>(this) : nullptr;
+		return isA(yy__kind_of<std::remove_cv_t<T>>::value) ? static_cast<const T *>(this) : nullptr;
 	}
 
 	virtual int size() = 0;
@@ -133,7 +133,7 @@ expression::~expression() = default;
 
 int expression::getKind() const
 {
-	return expression_kind;
+	return ::expression_kind;
 }
 
 const char *expression::getKindName() const
@@ -141,13 +141,13 @@ const char *expression::getKindName() const
 	return "expression";
 }
 
-bool expression::isA(int kind) const
+bool expression::isA(int kind__) const
 {
-	return kind == expression_kind;
+	return kind__ == ::expression_kind;
 }
 
 intnum::intnum()
-	: expression()
+	: ::expression()
 {
 }
 
@@ -155,7 +155,7 @@ intnum::~intnum() = default;
 
 int intnum::getKind() const
 {
-	return intnum_kind;
+	return ::intnum_kind;
 }
 
 const char *intnum::getKindName() const
@@ -163,9 +163,9 @@ const char *intnum::getKindName() const
 	return "intnum";
 }
 
-bool intnum::isA(int kind) const
+bool intnum::isA(int kind__) const
 {
-	return kind == intnum_kind || expression::isA(kind);
+	return kind__ == ::intnum_kind || expression::isA(kind__);
 }
 
 int intnum::size()

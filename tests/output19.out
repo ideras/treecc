@@ -31,9 +31,9 @@ class painted;
 inline constexpr int expression_kind = 4;
 inline constexpr int painted_kind = 5;
 
-template<class T> struct yy_kind_of;
-template<> struct yy_kind_of<expression> : std::integral_constant<int, expression_kind> {};
-template<> struct yy_kind_of<painted> : std::integral_constant<int, painted_kind> {};
+template<class T> struct yy__kind_of;
+template<> struct yy__kind_of<expression> : std::integral_constant<int, expression_kind> {};
+template<> struct yy__kind_of<painted> : std::integral_constant<int, painted_kind> {};
 
 enum class color
 {
@@ -64,12 +64,12 @@ public:
 
 	template<class T> T *as()
 	{
-		return isA(yy_kind_of<std::remove_cv_t<T>>::value) ? static_cast<T *>(this) : nullptr;
+		return isA(yy__kind_of<std::remove_cv_t<T>>::value) ? static_cast<T *>(this) : nullptr;
 	}
 
 	template<class T> const T *as() const
 	{
-		return isA(yy_kind_of<std::remove_cv_t<T>>::value) ? static_cast<const T *>(this) : nullptr;
+		return isA(yy__kind_of<std::remove_cv_t<T>>::value) ? static_cast<const T *>(this) : nullptr;
 	}
 
 protected:
@@ -107,9 +107,9 @@ protected:
 namespace ast
 {
 
-owned<painted> YYNODESTATE::paintedCreate(color shade, std::remove_const_t<const owned<expression>> inner)
+owned<painted> YYNODESTATE::paintedCreate(color shade__, std::remove_const_t<const owned<expression>> inner__)
 {
-	return owned<painted>(new painted(std::forward<color>(shade), std::forward<std::remove_const_t<const owned<expression>>>(inner)));
+	return owned<painted>(new painted(std::forward<color>(shade__), std::forward<std::remove_const_t<const owned<expression>>>(inner__)));
 }
 
 expression::expression()
@@ -120,7 +120,7 @@ expression::~expression() = default;
 
 int expression::getKind() const
 {
-	return expression_kind;
+	return ::ast::expression_kind;
 }
 
 const char *expression::getKindName() const
@@ -128,13 +128,13 @@ const char *expression::getKindName() const
 	return "expression";
 }
 
-bool expression::isA(int kind) const
+bool expression::isA(int kind__) const
 {
-	return kind == expression_kind;
+	return kind__ == ::ast::expression_kind;
 }
 
 painted::painted(color shade__, std::remove_const_t<const owned<expression>> inner__)
-	: expression(),
+	: ::ast::expression(),
 	  shade(std::forward<color>(shade__)),
 	  inner(std::forward<std::remove_const_t<const owned<expression>>>(inner__)),
 	  uses()
@@ -145,7 +145,7 @@ painted::~painted() = default;
 
 int painted::getKind() const
 {
-	return painted_kind;
+	return ::ast::painted_kind;
 }
 
 const char *painted::getKindName() const
@@ -153,9 +153,9 @@ const char *painted::getKindName() const
 	return "painted";
 }
 
-bool painted::isA(int kind) const
+bool painted::isA(int kind__) const
 {
-	return kind == painted_kind || expression::isA(kind);
+	return kind__ == ::ast::painted_kind || expression::isA(kind__);
 }
 
 }

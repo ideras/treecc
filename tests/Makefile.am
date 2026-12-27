@@ -124,6 +124,9 @@ EXTRA_DIST= run_tests \
 			cpp17/locations.cc \
 			cpp17/locations.out \
 			cpp17/locations.tc \
+			cpp17/member_names.cc \
+			cpp17/member_names.out \
+			cpp17/member_names.tc \
 			cpp17/missing_operation_names.err \
 			cpp17/missing_operation_names.tc \
 			cpp17/modifiers.cc \
@@ -142,6 +145,9 @@ EXTRA_DIST= run_tests \
 			cpp17/ownership_other_language.tc \
 			cpp17/ownership_values.err \
 			cpp17/ownership_values.tc \
+			cpp17/prefixes.cc \
+			cpp17/prefixes.out \
+			cpp17/prefixes.tc \
 			cpp17/print_error.h \
 			cpp17/printable.h \
 			cpp17/probe.h \

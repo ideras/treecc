@@ -1,0 +1,18 @@
+%option lang = "C++17"
+%option prefix = "calc"
+%option state_type = "calc_state"
+
+%{
+#include "prefixes.h"
+%}
+
+%node expression %abstract %typedef
+
+%node intnum expression =
+{
+	int num;
+}
+
+%operation int evaluate(expression *e)
+
+evaluate(intnum) { return e->num; }

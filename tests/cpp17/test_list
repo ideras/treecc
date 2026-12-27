@@ -43,3 +43,6 @@ run literals
 reports_case_errors literal_errors 25 18
 reject unfinished_raw_string
 run modifiers
+run member_names
+run prefixes
+renames_prefix prefixes

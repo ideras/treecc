@@ -1,0 +1,53 @@
+%option lang = "C++17"
+
+%decls %{
+#include <string>
+%}
+
+%{
+#include "member_names.h"
+%}
+
+%node expression %abstract %typedef =
+{
+	std::string filename;
+	long linenum;
+	int kind;
+	int yy_state;
+	int state;
+	int unknown;
+}
+
+%node literal expression =
+{
+	int literal_kind;
+	int ptr;
+	int expression;
+	int literal_node;
+	int yy_kind_of;
+	int YYNODESTATE_;
+	int name;
+	int T;
+}
+
+%node literal_node expression
+
+%node statement %abstract %typedef
+
+%node block statement =
+{
+	std::string filename;
+	long linenum;
+	int kind;
+	int yy_state;
+	int unknown;
+	int currFilename;
+}
+
+%operation int total(expression *e)
+
+total(expression) { return e->kind + e->yy_state + e->state + e->unknown; }
+
+%operation %virtual int size(statement *this)
+
+size(block) { return kind + yy_state; }
