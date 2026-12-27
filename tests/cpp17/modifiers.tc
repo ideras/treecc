@@ -1,0 +1,29 @@
+%option lang = "C++17"
+
+%decls %{
+#include <array>
+
+constexpr int N = 14;
+constexpr int M = 4;
+%}
+
+%{
+#include "modifiers.h"
+%}
+
+%node expression %abstract %typedef
+
+%node leaf expression
+
+%node modified expression =
+{
+	std::array<int, N%M> remainder;
+	ptr<expression>const child;
+	std::unique_ptr<int>const*pointer;
+	const::std::unique_ptr<int> rooted;
+	mutable int cache;
+	int mutable *position;
+	std::array<int, 2>mutable pair;
+	mutable std::unique_ptr<int> lazy;
+	%nocreate mutable int hits = {3};
+}

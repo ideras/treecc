@@ -91,6 +91,7 @@ typedef struct
 	int				sawEOF;
 	int				parseLiteral;
 	int				readOnly;
+	int cppCode;
 	int cppTokens;
 	int precededBySpace;
 	char			buffer[TREECC_BUFSIZ];

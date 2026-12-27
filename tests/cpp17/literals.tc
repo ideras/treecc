@@ -1,0 +1,61 @@
+%option lang = "C++17"
+
+%{
+#include "literals.h"
+#include <cstring>
+%}
+
+%node expression %abstract %typedef
+
+%node text expression =
+{
+	%nocreate int limit = {1'000'000};
+	%nocreate std::string query = {R"(select "name"
+from nodes)"};
+}
+
+%operation long separators(expression *e)
+
+separators(text)
+{
+	char quote = '\'';
+	return 1'000 + 0xFF'FF + 0b1'0 + (quote == '\'' ? 1 : 0) + e->limit;
+}
+
+%operation std::string raw(expression *e)
+
+raw(text)
+{
+	return R"(first "line" }
+don't stop \)" R"x(
+)" still raw )x" "end";
+}
+
+%operation std::string empty_raw(expression *e)
+
+empty_raw(text) { return R"()"; }
+
+%operation size_t encoded(expression *e)
+
+encoded(text)
+{
+	const char *plain = u8R"(a
+b)";
+	const wchar_t wide[] = LR"d({
+)d";
+	const char16_t narrow[] = uR"({
+)";
+	const char32_t full[] = UR"({
+
+)";
+	return std::strlen(plain) + sizeof(wide) / sizeof(wchar_t) + sizeof(narrow) / sizeof(char16_t) + sizeof(full) / sizeof(char32_t);
+}
+
+%operation std::string ordinary(expression *e)
+
+ordinary(text)
+{
+#define VAR "macro"
+	const std::string BAR = "}";
+	return VAR"{" + BAR;
+}

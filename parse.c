@@ -167,28 +167,48 @@ static void ParseTypeAndName(TreeCCInput *input, char **type, char **name)
 	*name = last;
 }
 
-static void ParseVariable(TreeCCContext *context, char **type, char **name,
-						  long *linenum)
+static void ParseField(TreeCCContext *context, char **type, char **name,
+					   int *flags)
 {
-	TreeCCInput *input = context->input;
 	TreeCCCpp17Decl decl;
 	if(context->language == TREECC_LANG_CPP17)
 	{
-		decl = TreeCCCpp17ParseVariable(input);
+		decl = TreeCCCpp17ParseField(context->input);
 		*type = decl.type;
 		*name = decl.name;
-		*linenum = decl.linenum;
+		*flags |= decl.isMutable ? TREECC_FIELD_MUTABLE : 0;
 	}
 	else
 	{
-		ParseTypeAndName(input, type, name);
-		*linenum = input->linenum;
+		ParseTypeAndName(context->input, type, name);
 	}
+}
+
+static void ParseParameter(TreeCCContext *context, char **type, char **name)
+{
+	TreeCCCpp17Decl decl;
+	if(context->language == TREECC_LANG_CPP17)
+	{
+		decl = TreeCCCpp17ParseParameter(context->input);
+		*type = decl.type;
+		*name = decl.name;
+	}
+	else
+	{
+		ParseTypeAndName(context->input, type, name);
+	}
+}
+
+static long FieldLinenum(const TreeCCContext *context, long startLinenum)
+{
+	return context->language == TREECC_LANG_CPP17 ? startLinenum
+												  : context->input->linenum;
 }
 
 static void ParseOperationName(TreeCCContext *context, char **returnType,
 							   char **className, char **name)
 {
+	long linenum = context->input->linenum;
 	TreeCCCpp17Decl decl;
 	if(context->language == TREECC_LANG_CPP17)
 	{
@@ -199,8 +219,7 @@ static void ParseOperationName(TreeCCContext *context, char **returnType,
 		if(decl.type)
 		{
 			TreeCCCpp17CheckNodeByValue(context, decl.type,
-										context->input->filename,
-										decl.linenum);
+										context->input->filename, linenum);
 		}
 	}
 	else
@@ -238,6 +257,7 @@ static void ParseNode(TreeCCContext *context)
 	char *fieldName;
 	char *fieldType;
 	char *fieldValue;
+	long startLinenum;
 	long fieldLinenum;
 
 	context->sawDeclaration = 1;
@@ -324,8 +344,8 @@ static void ParseNode(TreeCCContext *context)
 				}
 
 				/* Parse the field type and name */
-				ParseVariable(context, &fieldType, &fieldName,
-							  &fieldLinenum);
+				startLinenum = input->linenum;
+				ParseField(context, &fieldType, &fieldName, &flags);
 				if(fieldType && fieldName)
 				{
 					if(input->token == TREECC_TOKEN_EQUALS)
@@ -347,10 +367,7 @@ static void ParseNode(TreeCCContext *context)
 					{
 						fieldValue = 0;
 					}
-					if(context->language != TREECC_LANG_CPP17)
-					{
-						fieldLinenum = input->linenum;
-					}
+					fieldLinenum = FieldLinenum(context, startLinenum);
 					if(fieldValue && (flags & TREECC_FIELD_NOCREATE) == 0)
 					{
 						TreeCCErrorOnLine(input, input->filename, fieldLinenum,
@@ -362,6 +379,7 @@ static void ParseNode(TreeCCContext *context)
 				}
 				else
 				{
+					fieldLinenum = FieldLinenum(context, startLinenum);
 					if(fieldType)
 					{
 						TreeCCErrorOnLine(input, input->filename, fieldLinenum,
@@ -583,13 +601,15 @@ static void ParseOperation(TreeCCContext *context)
 			if(input->token != TREECC_TOKEN_LSQUARE)
 			{
 				paramFlags = 0;
-				ParseVariable(context, &paramType, &paramName, &paramLinenum);
+				paramLinenum = input->linenum;
+				ParseParameter(context, &paramType, &paramName);
 			}
 			else
 			{
 				paramFlags = TREECC_PARAM_TRIGGER;
 				TreeCCNextToken(input);
-				ParseVariable(context, &paramType, &paramName, &paramLinenum);
+				paramLinenum = input->linenum;
+				ParseParameter(context, &paramType, &paramName);
 				if(input->token == TREECC_TOKEN_RSQUARE)
 				{
 					TreeCCNextToken(input);
@@ -1251,6 +1271,7 @@ void TreeCCParse(TreeCCContext *context)
 	/* Parse lines of input until the input is exhausted */
 	do
 	{
+		context->input->cppCode = (context->language == TREECC_LANG_CPP17);
 		switch(context->input->token)
 		{
 			case TREECC_TOKEN_EOF:

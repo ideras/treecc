@@ -1,0 +1,9 @@
+%option lang = "C++17"
+%node expression %typedef
+
+%operation const char *name(expression *e)
+name(expression)
+{
+	return R"(one
+two";
+}

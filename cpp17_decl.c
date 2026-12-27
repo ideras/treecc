@@ -35,7 +35,8 @@ struct _tagBracket
 
 typedef enum
 {
-	VARIABLE_DECLARATION,
+	FIELD_DECLARATION,
+	PARAMETER_DECLARATION,
 	OPERATION_DECLARATION
 } DeclarationKind;
 
@@ -49,11 +50,12 @@ typedef struct
 	int rejected;
 	int skipping;
 	int needSpace;
+	int isMutable;
 } Scanner;
 
-static const char *TokenText(TreeCCInput *input)
+static const char *PunctuatorText(TreeCCToken token)
 {
-	switch(input->token)
+	switch(token)
 	{
 		case TREECC_TOKEN_LPAREN:
 			return "(";
@@ -82,7 +84,7 @@ static const char *TokenText(TreeCCInput *input)
 		case TREECC_TOKEN_COLON_COLON:
 			return "::";
 		default:
-			return input->text;
+			return 0;
 	}
 }
 
@@ -96,7 +98,8 @@ static int StartsPointerSuffix(Scanner *scanner)
 
 static void AppendToken(Scanner *scanner)
 {
-	const char *token = TokenText(scanner->input);
+	const char *punctuator = PunctuatorText(scanner->input->token);
+	const char *token = punctuator ? punctuator : scanner->input->text;
 	int tokenLength = strlen(token);
 	char *text;
 	if(scanner->skipping)
@@ -227,11 +230,27 @@ static int ScanSeparator(Scanner *scanner)
 	return 1;
 }
 
+static void ScanIdentifier(Scanner *scanner)
+{
+	if(scanner->kind == FIELD_DECLARATION && !scanner->innermost &&
+	   !strcmp(scanner->input->text, "mutable"))
+	{
+		scanner->isMutable = 1;
+		scanner->needSpace = 1;
+	}
+	else
+	{
+		AppendToken(scanner);
+	}
+}
+
 static int ScanToken(Scanner *scanner)
 {
 	switch(scanner->input->token)
 	{
 		case TREECC_TOKEN_IDENTIFIER:
+			ScanIdentifier(scanner);
+			return 1;
 		case TREECC_TOKEN_COLON_COLON:
 		case TREECC_TOKEN_STAR:
 		case TREECC_TOKEN_REF:
@@ -267,21 +286,6 @@ static int ScanToken(Scanner *scanner)
 	}
 }
 
-static const char *BracketText(TreeCCToken open)
-{
-	switch(open)
-	{
-		case TREECC_TOKEN_LANGLE:
-			return "<";
-		case TREECC_TOKEN_LPAREN:
-			return "(";
-		case TREECC_TOKEN_LSQUARE:
-			return "[";
-		default:
-			return "{";
-	}
-}
-
 static void RejectOpenBrackets(Scanner *scanner)
 {
 	if(!scanner->innermost)
@@ -290,7 +294,7 @@ static void RejectOpenBrackets(Scanner *scanner)
 	}
 	TreeCCErrorOnLine(scanner->input, scanner->input->filename,
 					  scanner->innermost->linenum, "`%s' is never closed",
-					  BracketText(scanner->innermost->open));
+					  PunctuatorText(scanner->innermost->open));
 	while(scanner->innermost != 0)
 	{
 		DropInnermostBracket(scanner);
@@ -299,14 +303,16 @@ static void RejectOpenBrackets(Scanner *scanner)
 	scanner->text = 0;
 }
 
-static char *ScanDeclaration(TreeCCInput *input, DeclarationKind kind)
+static TreeCCCpp17Decl ScanDeclaration(TreeCCInput *input,
+									   DeclarationKind kind)
 {
+	TreeCCCpp17Decl decl = {0, 0, 0, 0};
 	Scanner scanner;
 	if(input->token != TREECC_TOKEN_IDENTIFIER &&
 	   input->token != TREECC_TOKEN_COLON_COLON)
 	{
 		TreeCCError(input, "type name expected");
-		return 0;
+		return decl;
 	}
 	memset(&scanner, 0, sizeof(scanner));
 	scanner.input = input;
@@ -320,7 +326,9 @@ static char *ScanDeclaration(TreeCCInput *input, DeclarationKind kind)
 	input->cppTokens = 0;
 	input->parseLiteral = 1;
 	RejectOpenBrackets(&scanner);
-	return scanner.text;
+	decl.type = scanner.text;
+	decl.isMutable = scanner.isMutable;
+	return decl;
 }
 
 static int IsWordIn(const char *const *words, const char *word, int length)
@@ -454,11 +462,9 @@ static char *DetachClassName(TreeCCInput *input, long linenum, char *text)
 	return className;
 }
 
-TreeCCCpp17Decl TreeCCCpp17ParseVariable(TreeCCInput *input)
+static TreeCCCpp17Decl ParseVariable(TreeCCInput *input, DeclarationKind kind)
 {
-	TreeCCCpp17Decl decl = {0, 0, 0, 0};
-	decl.linenum = input->linenum;
-	decl.type = ScanDeclaration(input, VARIABLE_DECLARATION);
+	TreeCCCpp17Decl decl = ScanDeclaration(input, kind);
 	if(decl.type && HasVariableName(decl.type))
 	{
 		decl.name = DetachTrailingIdentifier(decl.type);
@@ -466,11 +472,20 @@ TreeCCCpp17Decl TreeCCCpp17ParseVariable(TreeCCInput *input)
 	return decl;
 }
 
+TreeCCCpp17Decl TreeCCCpp17ParseField(TreeCCInput *input)
+{
+	return ParseVariable(input, FIELD_DECLARATION);
+}
+
+TreeCCCpp17Decl TreeCCCpp17ParseParameter(TreeCCInput *input)
+{
+	return ParseVariable(input, PARAMETER_DECLARATION);
+}
+
 TreeCCCpp17Decl TreeCCCpp17ParseOperation(TreeCCInput *input)
 {
-	TreeCCCpp17Decl decl = {0, 0, 0, 0};
-	decl.linenum = input->linenum;
-	decl.type = ScanDeclaration(input, OPERATION_DECLARATION);
+	long linenum = input->linenum;
+	TreeCCCpp17Decl decl = ScanDeclaration(input, OPERATION_DECLARATION);
 	if(!decl.type)
 	{
 		return decl;
@@ -478,7 +493,7 @@ TreeCCCpp17Decl TreeCCCpp17ParseOperation(TreeCCInput *input)
 	decl.name = DetachTrailingIdentifier(decl.type);
 	if(decl.name)
 	{
-		decl.className = DetachClassName(input, decl.linenum, decl.type);
+		decl.className = DetachClassName(input, linenum, decl.type);
 	}
 	if(*decl.type == '\0')
 	{

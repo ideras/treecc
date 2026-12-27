@@ -199,8 +199,9 @@ static int IsConstValue(const char *type)
 	{
 		return 0;
 	}
-	return !strncmp(type, "const ", 6) ||
-		   (length > 6 && !strcmp(type + length - 6, " const"));
+	return (!strncmp(type, "const", 5) && !TREECC_IS_IDENT(type[5])) ||
+		   (length > 5 && !strcmp(type + length - 5, "const") &&
+			!TREECC_IS_IDENT(type[length - 6]));
 }
 
 void TreeCCCpp17WriteMovableType(TreeCCStream *stream, char *type)
@@ -338,7 +339,9 @@ static void DeclareFields(TreeCCStream *stream, const TreeCCNode *node)
 	const TreeCCField *field;
 	for(field = node->fields; field != 0; field = field->next)
 	{
-		TreeCCStreamPrint(stream, "\t");
+		TreeCCStreamPrint(
+			stream, "\t%s",
+			(field->flags & TREECC_FIELD_MUTABLE) != 0 ? "mutable " : "");
 		TreeCCCpp17WriteDeclaration(stream, field->type, field->name);
 		TreeCCStreamPrint(stream, ";\n");
 	}

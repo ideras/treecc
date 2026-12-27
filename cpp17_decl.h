@@ -34,10 +34,12 @@ typedef struct
 	char *type;
 	char *className;
 	char *name;
-	long linenum;
+	int isMutable;
 } TreeCCCpp17Decl;
 
-TreeCCCpp17Decl TreeCCCpp17ParseVariable(TreeCCInput *input);
+TreeCCCpp17Decl TreeCCCpp17ParseField(TreeCCInput *input);
+
+TreeCCCpp17Decl TreeCCCpp17ParseParameter(TreeCCInput *input);
 
 TreeCCCpp17Decl TreeCCCpp17ParseOperation(TreeCCInput *input);
 

@@ -39,3 +39,7 @@ run operations
 run trigger_combinations
 reports_case_errors case_errors 15 22 29
 reject case_coverage
+run literals
+reports_case_errors literal_errors 25 18
+reject unfinished_raw_string
+run modifiers
