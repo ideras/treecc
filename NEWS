@@ -25,6 +25,8 @@
 	  are not protected.
 	* Fix a crash after an operation with several triggers names a
 	  trigger type that does not exist.
+	* Fix error messages in Windows builds made with CMake.  They were
+	  printed without the names that they refer to.
 
 0.3.10 (3 March 2007)
 
