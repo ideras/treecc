@@ -52,6 +52,23 @@ void TreeCCCpp17WriteMovableDeclaration(TreeCCStream *stream, char *type,
 	WriteDeclaredName(stream, type, name);
 }
 
+static void WriteQualifiedName(TreeCCStream *stream, const char *className,
+							   const char *name)
+{
+	if(className)
+	{
+		TreeCCStreamPrint(stream, "%s::", className);
+	}
+	TreeCCStreamPrint(stream, "%s", name);
+}
+
+static void WriteQualifiedDeclaration(TreeCCStream *stream, char *type,
+									  const char *className, const char *name)
+{
+	TreeCCCpp17WriteDeclaration(stream, type, "");
+	WriteQualifiedName(stream, className, name);
+}
+
 static void WriteParameter(TreeCCStream *stream, const char *attribute,
 						   const TreeCCParam *param)
 {
@@ -70,10 +87,8 @@ static void WriteSignature(TreeCCStream *stream, const char *className,
 						   const TreeCCVirtual *virt, const char *attribute)
 {
 	const TreeCCParam *param;
-	TreeCCCpp17WriteDeclaration(stream, virt->returnType,
-								className ? className : virt->name);
-	TreeCCStreamPrint(stream, "%s%s(", className ? "::" : "",
-					  className ? virt->name : "");
+	WriteQualifiedDeclaration(stream, virt->returnType, className, virt->name);
+	TreeCCStreamPrint(stream, "(");
 	for(param = virt->params; param != 0; param = param->next)
 	{
 		WriteParameter(stream, attribute, param);
@@ -347,10 +362,8 @@ static void WriteDispatchParameters(TreeCCContext *context,
 static void GenEntry(TreeCCContext *context, TreeCCStream *stream,
 					 TreeCCOperation *oper)
 {
-	TreeCCCpp17WriteDeclaration(stream, oper->returnType,
-								oper->className ? oper->className : oper->name);
-	TreeCCStreamPrint(stream, "%s%s", oper->className ? "::" : "",
-					  oper->className ? oper->name : "");
+	WriteQualifiedDeclaration(stream, oper->returnType, oper->className,
+							  oper->name);
 	WriteDispatchParameters(context, stream, oper);
 }
 
@@ -399,27 +412,47 @@ static void GenEndSelectors(TreeCCContext *context, TreeCCStream *stream,
 	TreeCCStreamPrint(stream, "{\n");
 }
 
+typedef struct
+{
+	const TreeCCParam *param;
+	const TreeCCTrigger *trigger;
+} CaseParam;
+
+static CaseParam FirstCaseParam(const TreeCCOperationCase *operCase)
+{
+	CaseParam first;
+	first.param = operCase->oper->params;
+	first.trigger = operCase->triggers;
+	return first;
+}
+
+static CaseParam NextCaseParam(CaseParam current)
+{
+	if((current.param->flags & TREECC_PARAM_TRIGGER) != 0)
+	{
+		current.trigger = current.trigger->next;
+	}
+	current.param = current.param->next;
+	return current;
+}
+
 static void WriteCaseParameters(TreeCCContext *context, TreeCCStream *stream,
 								const TreeCCOperationCase *operCase)
 {
-	const TreeCCTrigger *trigger = operCase->triggers;
-	const TreeCCParam *param;
-	for(param = operCase->oper->params; param != 0; param = param->next)
+	CaseParam item;
+	for(item = FirstCaseParam(operCase); item.param != 0;
+		item = NextCaseParam(item))
 	{
-		if(IsNodeTrigger(context, param))
+		if(IsNodeTrigger(context, item.param))
 		{
 			TreeCCStreamPrint(stream, MAYBE_UNUSED "%s *%s",
-							  trigger->node->name, param->name);
+							  item.trigger->node->name, item.param->name);
 		}
 		else
 		{
-			WriteParameter(stream, MAYBE_UNUSED, param);
+			WriteParameter(stream, MAYBE_UNUSED, item.param);
 		}
-		if((param->flags & TREECC_PARAM_TRIGGER) != 0)
-		{
-			trigger = trigger->next;
-		}
-		TreeCCStreamPrint(stream, "%s", param->next ? ", " : "");
+		TreeCCStreamPrint(stream, "%s", item.param->next ? ", " : "");
 	}
 }
 
@@ -452,26 +485,22 @@ static void WriteArgument(TreeCCStream *stream, const TreeCCParam *param)
 static void GenCaseCall(TreeCCContext *context, TreeCCStream *stream,
 						TreeCCOperationCase *operCase, int number, int level)
 {
-	const TreeCCTrigger *trigger = operCase->triggers;
-	const TreeCCParam *param;
+	CaseParam item;
 	Indent(stream, level * 2 + 3);
 	TreeCCStreamPrint(stream, "return %s_%d__(", operCase->oper->name, number);
-	for(param = operCase->oper->params; param != 0; param = param->next)
+	for(item = FirstCaseParam(operCase); item.param != 0;
+		item = NextCaseParam(item))
 	{
-		if(IsNodeTrigger(context, param))
+		if(IsNodeTrigger(context, item.param))
 		{
 			TreeCCStreamPrint(stream, "static_cast<%s *>(%s__)",
-							  trigger->node->name, param->name);
+							  item.trigger->node->name, item.param->name);
 		}
 		else
 		{
-			WriteArgument(stream, param);
+			WriteArgument(stream, item.param);
 		}
-		if((param->flags & TREECC_PARAM_TRIGGER) != 0)
-		{
-			trigger = trigger->next;
-		}
-		TreeCCStreamPrint(stream, "%s", param->next ? ", " : "");
+		TreeCCStreamPrint(stream, "%s", item.param->next ? ", " : "");
 	}
 	TreeCCStreamPrint(stream, ");\n");
 }
@@ -479,22 +508,19 @@ static void GenCaseCall(TreeCCContext *context, TreeCCStream *stream,
 static void WriteTypedTriggers(TreeCCContext *context, TreeCCStream *stream,
 							   const TreeCCOperationCase *operCase, int indent)
 {
-	const TreeCCTrigger *trigger = operCase->triggers;
-	const TreeCCParam *param;
-	for(param = operCase->oper->params; param != 0; param = param->next)
+	CaseParam item;
+	for(item = FirstCaseParam(operCase); item.param != 0;
+		item = NextCaseParam(item))
 	{
-		if(IsNodeTrigger(context, param))
+		if(IsNodeTrigger(context, item.param))
 		{
+			const char *type = item.trigger->node->name;
+			const char *name = item.param->name;
 			Indent(stream, indent);
 			TreeCCStreamPrint(stream,
 							  MAYBE_UNUSED "%s *%s = "
 										   "static_cast<%s *>(%s__);\n",
-							  trigger->node->name, param->name,
-							  trigger->node->name, param->name);
-		}
-		if((param->flags & TREECC_PARAM_TRIGGER) != 0)
-		{
-			trigger = trigger->next;
+							  type, name, type, name);
 		}
 	}
 }
@@ -555,11 +581,9 @@ static void GenExit(TreeCCContext *context, TreeCCStream *stream,
 {
 	if(ThrowsWithoutCase(oper))
 	{
-		TreeCCStreamPrint(stream,
-						  "\tthrow std::logic_error(\"%s%s%s: "
-						  "no case matches the arguments\");\n",
-						  oper->className ? oper->className : "",
-						  oper->className ? "::" : "", oper->name);
+		TreeCCStreamPrint(stream, "\tthrow std::logic_error(\"");
+		WriteQualifiedName(stream, oper->className, oper->name);
+		TreeCCStreamPrint(stream, ": no case matches the arguments\");\n");
 	}
 	else if(oper->numTriggers > 0)
 	{

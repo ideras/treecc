@@ -475,8 +475,9 @@ static int PtrNameOption(TreeCCContext *context, char *value, int flag)
 	}
 	else
 	{
-		context->ptr_name = value;
-		return TREECC_OPT_KEEP_VALUE;
+		free(context->ptr_name);
+		context->ptr_name = TreeCCDupString(value);
+		return TREECC_OPT_OK;
 	}
 }
 
