@@ -1,0 +1,1 @@
+cpp17_type_included.tc:4: C-style arrays are not supported; use `std::array' instead

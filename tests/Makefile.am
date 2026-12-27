@@ -1,4 +1,4 @@
-TESTS = run_tests cpp17/run_tests
+TESTS = run_tests cpp17/run_tests input_files/run_tests
 TEST_ENVIRONMENT = $(SHELL)
 
 EXTRA_DIST= run_tests \
@@ -160,7 +160,21 @@ EXTRA_DIST= run_tests \
 			cpp17/unsupported_options.tc \
 			cpp17/virtual_operations.cc \
 			cpp17/virtual_operations.out \
-			cpp17/virtual_operations.tc
+			cpp17/virtual_operations.tc \
+			input_files/cpp17_type.err \
+			input_files/cpp17_type.tc \
+			input_files/cpp17_type_included.tc \
+			input_files/first_invalid.err \
+			input_files/first_invalid.tc \
+			input_files/missing.err \
+			input_files/nested_include.err \
+			input_files/nested_include.tc \
+			input_files/nested_include_inner.tc \
+			input_files/nested_include_middle.tc \
+			input_files/run_tests \
+			input_files/second_valid.tc \
+			input_files/third_valid.tc \
+			input_files/valid_include.tc
 	
 noinst_PROGRAMS = test_input test_parse test_output normalize
 

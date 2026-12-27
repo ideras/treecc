@@ -27,7 +27,7 @@ extern	"C" {
 #endif
 
 void TreeCCOpen(TreeCCInput *input, char *progname,
-				FILE *stream, char *filename)
+				FILE *stream, char *filename, int *errors)
 {
 	input->token = TREECC_TOKEN_IDENTIFIER;
 	input->text = 0;
@@ -36,7 +36,7 @@ void TreeCCOpen(TreeCCInput *input, char *progname,
 	input->filename = filename;
 	input->linenum = 1;
 	input->nextline = 1;
-	input->errors = 0;
+	input->errors = errors;
 	input->sawEOF = 0;
 	input->parseLiteral = 1;
 	input->readOnly = 0;

@@ -1446,7 +1446,7 @@ void TreeCCParse(TreeCCContext *context)
 							TreeCCOutOfMemory(context->input);
 						}
 						TreeCCOpen(newInput, context->input->progname,
-								   file, includeFile);
+								   file, includeFile, origInput->errors);
 						context->input = newInput;
 						TreeCCParse(context);
 						context->input = origInput;
