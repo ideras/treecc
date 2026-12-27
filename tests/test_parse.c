@@ -32,6 +32,7 @@ int main(int argc, char *argv[])
 {
 	FILE *infile;
 	TreeCCInput input;
+	int errors = 0;
 	TreeCCContext *context;
 
 	/* Validate the command-line argument */
@@ -53,7 +54,7 @@ int main(int argc, char *argv[])
 	TreeCCErrorStripPath = 1;
 
 	/* Open the token parser */
-	TreeCCOpen(&input, argv[0], infile, argv[1]);
+	TreeCCOpen(&input, argv[0], infile, argv[1], &errors);
 
 	/* Create the parsing context */
 	context = TreeCCContextCreate(&input);

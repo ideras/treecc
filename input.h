@@ -87,7 +87,7 @@ typedef struct
 	char		   *filename;
 	long			linenum;
 	long			nextline;
-	int				errors;
+	int *errors;
 	int				sawEOF;
 	int				parseLiteral;
 	int				readOnly;
@@ -107,10 +107,11 @@ typedef struct
 							 ((ch) >= '0' && (ch) <= '9'))
 
 /*
- * Open an input stream.
+ * Open an input stream.  Reporting an error on it sets "*errors", which
+ * all inputs of one run share.
  */
 void TreeCCOpen(TreeCCInput *input, char *progname,
-				FILE *stream, char *filename);
+				FILE *stream, char *filename, int *errors);
 
 /*
  * Close an input stream.

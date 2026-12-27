@@ -1,0 +1,82 @@
+#!/bin/sh
+#
+# run_tests - Check that treecc fails on an error in any of its input files.
+#
+# Copyright (C) 2026  Southern Storm Software, Pty Ltd.
+#
+# This program is free software; you can redistribute it and/or modify
+# it under the terms of the GNU General Public License as published by
+# the Free Software Foundation; either version 2 of the License, or
+# (at your option) any later version.
+#
+# This program is distributed in the hope that it will be useful,
+# but WITHOUT ANY WARRANTY; without even the implied warranty of
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+# GNU General Public License for more details.
+#
+# You should have received a copy of the GNU General Public License
+# along with this program; if not, write to the Free Software
+# Foundation, Inc., 59 Temple Place, Suite 330, Boston, MA  02111-1307  USA
+
+TREECC=${TREECC:-`pwd`/../treecc}
+CASES=`cd "${srcdir:-.}/input_files" && pwd`
+WORK=`mktemp -d` || exit 1
+
+trap 'rm -rf "$WORK"' 0
+trap 'exit 1' 1 2 15
+
+LC_ALL=C
+export LC_ALL
+
+run_treecc()
+{
+	rm -rf "$WORK/case"
+	mkdir "$WORK/case"
+	cp "$CASES"/*.tc "$WORK/case"
+	(cd "$WORK/case" && "$TREECC" -o output.cc -h output.h "$@") 2>"$WORK/errors"
+}
+
+accept()
+{
+	run_treecc "$@"
+	EXIT_STATUS=$?
+	diff /dev/null "$WORK/errors" && test $EXIT_STATUS -eq 0 &&
+		test -f "$WORK/case/output.cc" && test -f "$WORK/case/output.h"
+}
+
+reject()
+{
+	EXPECTED="$CASES/$1.err"
+	shift
+	run_treecc "$@"
+	EXIT_STATUS=$?
+	diff "$EXPECTED" "$WORK/errors" || return 1
+	if test $EXIT_STATUS -ne 1 ; then
+		echo "expected exit status 1 but got $EXIT_STATUS"
+		return 1
+	fi
+	if test -f "$WORK/case/output.cc" || test -f "$WORK/case/output.h" ; then
+		echo "output was generated for a rejected input"
+		return 1
+	fi
+}
+
+STATUS=0
+check()
+{
+	if "$@" >"$WORK/report" 2>&1 ; then
+		echo "$*: ok"
+	else
+		echo "$*: failed"
+		cat "$WORK/report"
+		STATUS=1
+	fi
+}
+
+check accept valid_include.tc
+check accept second_valid.tc third_valid.tc
+check reject nested_include nested_include.tc
+check reject first_invalid first_invalid.tc second_valid.tc
+check reject missing missing.tc second_valid.tc
+check reject cpp17_type cpp17_type.tc
+exit $STATUS

@@ -1,0 +1,2 @@
+%include "nested_include_inner.tc"
+%node middle %typedef

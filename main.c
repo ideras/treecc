@@ -42,6 +42,7 @@ int main(int argc, char *argv[])
 	char *outputDir = NULL;
 	int forceCreate = 0;
 	TreeCCInput input;
+	int errors = 0;
 	TreeCCContext *context;
 	int sawStdin = 0;
 	int generateOutput = 1;
@@ -352,7 +353,7 @@ int main(int argc, char *argv[])
 	}
 
 	/* Initialize the input routines */
-	TreeCCOpen(&input, progname, NULL, "<command-line>");
+	TreeCCOpen(&input, progname, NULL, "<command-line>", &errors);
 
 	/* Determine the default Java output directory */
 	if(!outputDir)
@@ -410,7 +411,7 @@ int main(int argc, char *argv[])
 			/* Parse stdin, but only once */
 			if(!sawStdin)
 			{
-				TreeCCOpen(&input, progname, stdin, "stdin");
+				TreeCCOpen(&input, progname, stdin, "stdin", &errors);
 				TreeCCParse(context);
 				TreeCCClose(&input, 0);
 				sawStdin = 1;
@@ -422,11 +423,11 @@ int main(int argc, char *argv[])
 			if((file = fopen(argv[1], "r")) == NULL)
 			{
 				perror(argv[1]);
-				input.errors = 1;
+				errors = 1;
 			}
 			else
 			{
-				TreeCCOpen(&input, progname, file, argv[1]);
+				TreeCCOpen(&input, progname, file, argv[1], &errors);
 				TreeCCParse(context);
 				TreeCCClose(&input, 1);
 			}
@@ -441,7 +442,7 @@ int main(int argc, char *argv[])
 	TreeCCOperationValidate(context);
 
 	/* Abort if we encountered errors during parsing and validation */
-	if(input.errors)
+	if(errors)
 	{
 		TreeCCContextDestroy(context);
 		return 1;

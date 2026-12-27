@@ -69,7 +69,7 @@ void TreeCCError(TreeCCInput *input, const char *format, ...)
 	VA_END;
 	if(input)
 	{
-		input->errors = 1;
+		*(input->errors) = 1;
 	}
 }
 
@@ -81,7 +81,7 @@ void TreeCCErrorOnLine(TreeCCInput *input, char *filename, long linenum,
 	VA_END;
 	if(input)
 	{
-		input->errors = 1;
+		*(input->errors) = 1;
 	}
 }
 

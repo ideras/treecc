@@ -83,3 +83,12 @@ add_test(
         ${CMAKE_CURRENT_SOURCE_DIR}/cpp17/run_tests
     WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}
 )
+
+add_test(
+    NAME input_files
+    COMMAND ${CMAKE_COMMAND} -E env
+        srcdir=${CMAKE_CURRENT_SOURCE_DIR}
+        TREECC=$<TARGET_FILE:treecc>
+        ${CMAKE_CURRENT_SOURCE_DIR}/input_files/run_tests
+    WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}
+)
