@@ -15,7 +15,7 @@ static ptr<expression> build_tree()
 int main()
 {
 	ptr<expression> root = build_tree();
-	std::cout << root->getKindName() << " " << (root->getKind() == plus_kind) << "\n";
+	std::cout << root->getKindName() << " " << (root->getKind() == Kind::plus) << "\n";
 	std::cout << "destroying\n";
 	root.reset();
 	std::cout << "destroyed\n";

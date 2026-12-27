@@ -1,4 +1,5 @@
 %option ownership = shared
 %option lang = "C++"
 %option ptr_name = own
+%option kind_type = node_kind
 %node expression %abstract %typedef

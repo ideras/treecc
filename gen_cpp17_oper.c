@@ -401,7 +401,8 @@ static void GenSelector(TreeCCContext *context, TreeCCStream *stream,
 	}
 	else
 	{
-		TreeCCStreamPrint(stream, "case %s_kind:\n", node->name);
+		TreeCCStreamPrint(stream, "case %s::%s:\n", context->kind_type,
+						  node->name);
 	}
 }
 

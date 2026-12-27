@@ -34,12 +34,15 @@ template<class T> using ptr = std::unique_ptr<T>;
 class expression;
 class intnum;
 
-inline constexpr int expression_kind = 4;
-inline constexpr int intnum_kind = 5;
+enum class Kind
+{
+	expression = 4,
+	intnum = 5,
+};
 
 template<class T> struct yy__kind_of;
-template<> struct yy__kind_of<expression> : std::integral_constant<int, expression_kind> {};
-template<> struct yy__kind_of<intnum> : std::integral_constant<int, intnum_kind> {};
+template<> struct yy__kind_of<expression> : std::integral_constant<Kind, Kind::expression> {};
+template<> struct yy__kind_of<intnum> : std::integral_constant<Kind, Kind::intnum> {};
 
 enum class color
 {
@@ -64,9 +67,9 @@ public:
 	expression &operator=(const expression &) = delete;
 	virtual ~expression();
 
-	virtual int getKind() const;
+	virtual Kind getKind() const;
 	virtual const char *getKindName() const;
-	virtual bool isA(int kind) const;
+	virtual bool isA(Kind kind) const;
 
 	template<class T> T *as()
 	{
@@ -93,9 +96,9 @@ public:
 
 	~intnum() override;
 
-	int getKind() const override;
+	Kind getKind() const override;
 	const char *getKindName() const override;
-	bool isA(int kind) const override;
+	bool isA(Kind kind) const override;
 
 	int size() override;
 
@@ -131,9 +134,9 @@ expression::expression()
 
 expression::~expression() = default;
 
-int expression::getKind() const
+Kind expression::getKind() const
 {
-	return expression_kind;
+	return Kind::expression;
 }
 
 const char *expression::getKindName() const
@@ -141,9 +144,9 @@ const char *expression::getKindName() const
 	return "expression";
 }
 
-bool expression::isA(int kind__) const
+bool expression::isA(Kind kind__) const
 {
-	return kind__ == expression_kind;
+	return kind__ == Kind::expression;
 }
 
 intnum::intnum()
@@ -153,9 +156,9 @@ intnum::intnum()
 
 intnum::~intnum() = default;
 
-int intnum::getKind() const
+Kind intnum::getKind() const
 {
-	return intnum_kind;
+	return Kind::intnum;
 }
 
 const char *intnum::getKindName() const
@@ -163,9 +166,9 @@ const char *intnum::getKindName() const
 	return "intnum";
 }
 
-bool intnum::isA(int kind__) const
+bool intnum::isA(Kind kind__) const
 {
-	return kind__ == intnum_kind || expression::isA(kind__);
+	return kind__ == Kind::intnum || expression::isA(kind__);
 }
 
 int intnum::size()
@@ -190,7 +193,7 @@ std::optional<int> Painter::paint(expression *e__, color c, ptr<expression> othe
 {
 	switch(e__->getKind())
 	{
-		case intnum_kind:
+		case Kind::intnum:
 		{
 			switch(c)
 			{
@@ -220,7 +223,7 @@ void show(expression *e__, [[maybe_unused]] int &total)
 {
 	switch(e__->getKind())
 	{
-		case intnum_kind:
+		case Kind::intnum:
 		{
 			[[maybe_unused]] intnum *e = static_cast<intnum *>(e__);
 #line 28 "output20.tst"

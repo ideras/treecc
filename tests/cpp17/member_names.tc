@@ -20,6 +20,7 @@
 
 %node literal expression =
 {
+	int literal_kind;
 	int ptr;
 	int literal_node;
 	int yy_kind_of;

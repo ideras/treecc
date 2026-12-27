@@ -106,6 +106,12 @@ EXTRA_DIST= run_tests \
 			cpp17/incomplete_operations.tc \
 			cpp17/invalid_uses.cc \
 			cpp17/invalid_uses.tc \
+			cpp17/kind_type_enum.err \
+			cpp17/kind_type_enum.tc \
+			cpp17/kind_type_node.err \
+			cpp17/kind_type_node.tc \
+			cpp17/kind_type_values.err \
+			cpp17/kind_type_values.tc \
 			cpp17/kinds.cc \
 			cpp17/kinds.out \
 			cpp17/kinds.tc \
@@ -153,6 +159,9 @@ EXTRA_DIST= run_tests \
 			cpp17/print_error.h \
 			cpp17/printable.h \
 			cpp17/probe.h \
+			cpp17/renamed_kind.cc \
+			cpp17/renamed_kind.out \
+			cpp17/renamed_kind.tc \
 			cpp17/run_tests \
 			cpp17/shared_children.cc \
 			cpp17/shared_children.out \

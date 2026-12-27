@@ -1,2 +1,3 @@
 ownership_other_language.tc:1: option `ownership' is only supported for C++17
 ownership_other_language.tc:3: option `ptr_name' is only supported for C++17
+ownership_other_language.tc:4: option `kind_type' is only supported for C++17

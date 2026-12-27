@@ -1,0 +1,1 @@
+kind_type_enum.tc:2: `token_kind' is also the name of the generated kind type; rename one of them, for example with %option kind_type = "NodeKind"

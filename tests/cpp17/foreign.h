@@ -9,9 +9,9 @@ class foreign : public expression
 	{
 	}
 
-	int getKind() const override
+	Kind getKind() const override
 	{
-		return -1;
+		return static_cast<Kind>(-1);
 	}
 };
 

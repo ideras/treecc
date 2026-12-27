@@ -1,0 +1,25 @@
+%option lang = "C++17"
+%option kind_type = NodeKind
+
+%{
+#include "renamed_kind.h"
+%}
+
+%enum Kind =
+{
+	number,
+	name
+}
+
+%node token %typedef =
+{
+	Kind kind;
+}
+
+%node literal token
+
+%operation int text_length([token *t], [Kind kind])
+
+text_length(token, number) { return 1; }
+text_length(token, name) { return 2; }
+text_length(literal, name) { return 3; }

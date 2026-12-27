@@ -28,12 +28,15 @@ template<class T> using owned = std::shared_ptr<T>;
 class expression;
 class painted;
 
-inline constexpr int expression_kind = 4;
-inline constexpr int painted_kind = 5;
+enum class Kind
+{
+	expression = 4,
+	painted = 5,
+};
 
 template<class T> struct yy__kind_of;
-template<> struct yy__kind_of<expression> : std::integral_constant<int, expression_kind> {};
-template<> struct yy__kind_of<painted> : std::integral_constant<int, painted_kind> {};
+template<> struct yy__kind_of<expression> : std::integral_constant<Kind, Kind::expression> {};
+template<> struct yy__kind_of<painted> : std::integral_constant<Kind, Kind::painted> {};
 
 enum class color
 {
@@ -58,9 +61,9 @@ public:
 	expression &operator=(const expression &) = delete;
 	virtual ~expression();
 
-	virtual int getKind() const;
+	virtual Kind getKind() const;
 	virtual const char *getKindName() const;
-	virtual bool isA(int kind) const;
+	virtual bool isA(Kind kind) const;
 
 	template<class T> T *as()
 	{
@@ -89,9 +92,9 @@ public:
 
 	~painted() override;
 
-	int getKind() const override;
+	Kind getKind() const override;
 	const char *getKindName() const override;
-	bool isA(int kind) const override;
+	bool isA(Kind kind) const override;
 
 protected:
 
@@ -118,9 +121,9 @@ expression::expression()
 
 expression::~expression() = default;
 
-int expression::getKind() const
+Kind expression::getKind() const
 {
-	return expression_kind;
+	return Kind::expression;
 }
 
 const char *expression::getKindName() const
@@ -128,9 +131,9 @@ const char *expression::getKindName() const
 	return "expression";
 }
 
-bool expression::isA(int kind__) const
+bool expression::isA(Kind kind__) const
 {
-	return kind__ == expression_kind;
+	return kind__ == Kind::expression;
 }
 
 painted::painted(color shade__, std::remove_const_t<const owned<expression>> inner__)
@@ -143,9 +146,9 @@ painted::painted(color shade__, std::remove_const_t<const owned<expression>> inn
 
 painted::~painted() = default;
 
-int painted::getKind() const
+Kind painted::getKind() const
 {
-	return painted_kind;
+	return Kind::painted;
 }
 
 const char *painted::getKindName() const
@@ -153,9 +156,9 @@ const char *painted::getKindName() const
 	return "painted";
 }
 
-bool painted::isA(int kind__) const
+bool painted::isA(Kind kind__) const
 {
-	return kind__ == painted_kind || expression::isA(kind__);
+	return kind__ == Kind::painted || expression::isA(kind__);
 }
 
 }

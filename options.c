@@ -463,7 +463,7 @@ static int IsIdentifier(const char *str)
 	return *str == '\0';
 }
 
-static int PtrNameOption(TreeCCContext *context, char *value, int flag)
+static int StoreIdentifier(char **name, char *value)
 {
 	if(!value)
 	{
@@ -475,10 +475,20 @@ static int PtrNameOption(TreeCCContext *context, char *value, int flag)
 	}
 	else
 	{
-		free(context->ptr_name);
-		context->ptr_name = TreeCCDupString(value);
+		free(*name);
+		*name = TreeCCDupString(value);
 		return TREECC_OPT_OK;
 	}
+}
+
+static int PtrNameOption(TreeCCContext *context, char *value, int flag)
+{
+	return StoreIdentifier(&(context->ptr_name), value);
+}
+
+static int KindTypeOption(TreeCCContext *context, char *value, int flag)
+{
+	return StoreIdentifier(&(context->kind_type), value);
 }
 
 #define ALL_LANGUAGES 0
@@ -531,6 +541,7 @@ static TreeCCOptionHandler const OptionHandlers[] = {
 	{"base_type",			BaseTypeOption,			0,	ALL_LANGUAGES},
 	{"ownership",			OwnershipOption,		0,	ONLY_CPP17},
 	{"ptr_name",			PtrNameOption,			0,	ONLY_CPP17},
+	{"kind_type",			KindTypeOption,			0,	ONLY_CPP17},
 	{0,						0,						0,	ALL_LANGUAGES},
 };
 
@@ -649,6 +660,19 @@ int TreeCCOptionProcess(TreeCCContext *context, char *name, char *value,
 	return result;
 }
 
+static void ValidateKindType(TreeCCContext *context)
+{
+	const TreeCCNode *node = TreeCCNodeFind(context, context->kind_type);
+	if(node && (node->flags & TREECC_NODE_ENUM_VALUE) == 0)
+	{
+		TreeCCErrorOnLine(context->input, node->filename, node->linenum,
+						  "`%s' is also the name of the generated kind type; "
+						  "rename one of them, for example with "
+						  "%%option kind_type = \"NodeKind\"",
+						  node->name);
+	}
+}
+
 void TreeCCOptionValidate(TreeCCContext *context)
 {
 	int isCpp17 = (context->language == TREECC_LANG_CPP17);
@@ -667,6 +691,10 @@ void TreeCCOptionValidate(TreeCCContext *context)
 							  "option `%s' is only supported for C++17",
 							  use->name);
 		}
+	}
+	if(isCpp17)
+	{
+		ValidateKindType(context);
 	}
 }
 

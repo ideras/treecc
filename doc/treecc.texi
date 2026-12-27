@@ -1147,6 +1147,12 @@ Choose how C++17 nodes own their children: @samp{unique} (*) or
 Specify the name of the C++17 template that declares an owned child.  The
 default is @samp{ptr}.  This option is an error for other output languages.
 
+@item %option kind_type = NAME
+@cindex kind_type option
+Specify the name of the C++17 @code{enum class} that lists the kinds of
+nodes.  The default is @samp{Kind}.  This option is an error for other output
+languages.
+
 @item %option block_size = NUM
 @cindex block_size option
 Specify the size of the memory blocks to use in C and C++ node allocators.
@@ -3018,6 +3024,11 @@ reserved, and reports that it is not implemented yet.
 
 @item %option ptr_name = NAME
 Rename @code{ptr}, for example when your own code already uses that name.
+
+@item %option kind_type = NAME
+Rename @code{Kind}, the type that lists the kinds of nodes
+(@pxref{C++17 Nodes}).  Use it when you want a node type, an enumeration or a
+type of your own called @code{Kind}.
 @end table
 
 These options report an error, because C++17 has nothing that they could
@@ -3186,8 +3197,24 @@ Each node type becomes a class with public fields.  A node cannot be
 copied or moved; only the @code{ptr} that owns it can.  Constructors are not
 public, so nodes are always created by the state object
 (@pxref{C++17 State}).  A field cannot have the same name as one of the
-methods below, as the @samp{NAME_kind} constant of its node type, or as its
-parent node type.
+methods below, as @code{Kind}, or as its parent node type.
+
+@cindex Kind type (C++17)
+The generated @code{enum class} called @code{Kind} has one value for each node
+type, with the same name as the node type.  The kind of a @code{plus} node is
+@code{Kind::plus}:
+
+@example
+if (root->getKind() == Kind::plus) @{
+    std::cout << "an addition\n";
+@}
+@end example
+
+A kind is not a number, so it cannot be printed or compared with an integer.
+Use @code{getKindName} to print it.  Abstract node types have a kind too, for
+use with @code{isA}, but @code{getKind} never returns it.  If you write your
+own @code{switch} over kinds, add a @code{default} label for the kinds that
+you do not list.
 
 @table @code
 @item template<class T> T *as()
@@ -3198,16 +3225,15 @@ Returns the node as a borrowed @code{T *}, or @code{nullptr} if it is not a
 from the input file with the same top-level ancestor; any other class is a
 compile error.
 
-@item virtual int getKind() const
+@item virtual Kind getKind() const
 @cindex getKind method (C++17)
-Gets the numeric kind of the node.  The kind of node type @samp{NAME} is the
-constant @samp{NAME_kind}, which can be used in a @code{case} label.
+Gets the kind of the node.
 
 @item virtual const char *getKindName() const
 @cindex getKindName method (C++17)
 Gets the name of the node type.
 
-@item virtual bool isA(int kind) const
+@item virtual bool isA(Kind kind) const
 @cindex isA method (C++17)
 Determines if the node has the node type with this kind, or a type that
 inherits from it.
