@@ -1,0 +1,30 @@
+%option lang = "C++17"
+
+%{
+#include "case_errors.h"
+%}
+
+%node expression %abstract %typedef
+
+%node intnum expression
+
+%operation %virtual int size(expression *e)
+
+size(intnum)
+{
+	return "virtual";
+}
+
+%operation int depth(expression *e)
+
+depth(intnum)
+{
+	return "non-virtual";
+}
+
+%operation %inline int weight(expression *e)
+
+weight(intnum)
+{
+	return "inline";
+}

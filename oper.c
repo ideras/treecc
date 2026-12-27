@@ -141,6 +141,17 @@ TreeCCOperation *TreeCCOperationCreate(TreeCCContext *context,
 	oper->nextHash = context->operHash[hash];
 	context->operHash[hash] = oper;
 
+	oper->nextDeclared = 0;
+	if(context->lastOperation)
+	{
+		context->lastOperation->nextDeclared = oper;
+	}
+	else
+	{
+		context->firstOperation = oper;
+	}
+	context->lastOperation = oper;
+
 	/* Done */
 	return oper;
 }

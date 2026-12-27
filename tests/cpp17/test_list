@@ -29,3 +29,8 @@ fails_to_compile invalid_uses ASSIGN_NODE
 fails_to_compile invalid_uses CONSTRUCT_NODE
 fails_to_compile invalid_uses CREATE_ABSTRACT_NODE
 run split_files
+run virtual_operations
+run operations
+run trigger_combinations
+reports_case_errors case_errors 15 22 29
+reject case_coverage

@@ -62,6 +62,8 @@ TreeCCContext *TreeCCContextCreate(TreeCCInput *input)
 	context->sawDeclaration = 0;
 	context->ownership = TREECC_OWNERSHIP_UNIQUE;
 	context->ptr_name = "ptr";
+	context->firstOperation = 0;
+	context->lastOperation = 0;
 	context->firstOptionUse = 0;
 	context->lastOptionUse = 0;
 	return context;

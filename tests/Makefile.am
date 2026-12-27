@@ -60,6 +60,8 @@ EXTRA_DIST= run_tests \
 			output18.tst \
 			output19.out \
 			output19.tst \
+			output20.out \
+			output20.tst \
 			parse1.out \
 			parse1.tst \
 			parse2.out \
@@ -89,9 +91,13 @@ EXTRA_DIST= run_tests \
 			cpp17/arena_command_line.tc \
 			cpp17/c_arrays.err \
 			cpp17/c_arrays.tc \
+			cpp17/case_coverage.err \
+			cpp17/case_coverage.tc \
+			cpp17/case_errors.tc \
 			cpp17/field_types.cc \
 			cpp17/field_types.out \
 			cpp17/field_types.tc \
+			cpp17/foreign.h \
 			cpp17/function_declarators.err \
 			cpp17/function_declarators.tc \
 			cpp17/incomplete_fields.err \
@@ -122,10 +128,14 @@ EXTRA_DIST= run_tests \
 			cpp17/node_by_value.err \
 			cpp17/node_by_value.tc \
 			cpp17/operation_types.tc \
+			cpp17/operations.cc \
+			cpp17/operations.out \
+			cpp17/operations.tc \
 			cpp17/ownership_other_language.err \
 			cpp17/ownership_other_language.tc \
 			cpp17/ownership_values.err \
 			cpp17/ownership_values.tc \
+			cpp17/print_error.h \
 			cpp17/printable.h \
 			cpp17/probe.h \
 			cpp17/run_tests \
@@ -139,12 +149,18 @@ EXTRA_DIST= run_tests \
 			cpp17/tree.cc \
 			cpp17/tree.out \
 			cpp17/tree.tc \
+			cpp17/trigger_combinations.cc \
+			cpp17/trigger_combinations.out \
+			cpp17/trigger_combinations.tc \
 			cpp17/trigger_types.err \
 			cpp17/trigger_types.tc \
 			cpp17/unsupported_command_line.err \
 			cpp17/unsupported_command_line.tc \
 			cpp17/unsupported_options.err \
-			cpp17/unsupported_options.tc
+			cpp17/unsupported_options.tc \
+			cpp17/virtual_operations.cc \
+			cpp17/virtual_operations.out \
+			cpp17/virtual_operations.tc
 	
 noinst_PROGRAMS = test_input test_parse test_output normalize
 

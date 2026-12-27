@@ -69,6 +69,7 @@ set(LIBTREECC_SOURCES
     gen_c.c
     gen_cpp.c
     gen_cpp17.c
+    gen_cpp17_oper.c
     gen_cs.c
     gen_ruby.c
     gen_java.c
@@ -89,6 +90,7 @@ set(LIBTREECC_HEADERS
     cpp17_decl.h
     errors.h
     gen.h
+    gen_cpp17.h
     info.h
     input.h
     options.h

@@ -26,6 +26,8 @@ trap 'rm -rf "$WORK"' 0
 trap 'exit 1' 1 2 15
 
 unset LD_PRELOAD
+LC_ALL=C
+export LC_ALL
 WARNINGS="-std=c++17 -Wall -Wextra -Werror"
 
 find_compiler()
@@ -67,7 +69,9 @@ run_treecc()
 
 accept()
 {
-	run_treecc "$@" && diff /dev/null "$JOB/errors"
+	run_treecc "$@"
+	EXIT_STATUS=$?
+	diff /dev/null "$JOB/errors" && test $EXIT_STATUS -eq 0
 }
 
 reject()
@@ -120,10 +124,26 @@ fails_to_compile()
 	fi
 }
 
+reports_case_errors()
+{
+	NAME=$1
+	shift
+	accept "$NAME" || return 1
+	if compile_case -fsyntax-only "$JOB/out/$NAME.cc" 2>"$JOB/diagnostics" ; then
+		echo "the invalid case bodies compiled"
+		return 1
+	fi
+	for LINE in "$@"; do
+		echo "$NAME.tc:$LINE"
+	done >"$JOB/expected"
+	sed -n 's/^\([^:]*:[0-9]*\):.*error:.*/\1/p' "$JOB/diagnostics" >"$JOB/reported"
+	diff "$JOB/expected" "$JOB/reported"
+}
+
 needs_compiler()
 {
 	case $1 in
-		run*|fails_to_compile) return 0 ;;
+		run*|fails_to_compile|reports_case_errors) return 0 ;;
 		*) return 1 ;;
 	esac
 }

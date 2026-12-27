@@ -20,6 +20,8 @@ libtreecc_a_SOURCES = context.c \
 					  gen_c.c \
 					  gen_cpp.c \
 					  gen_cpp17.c \
+					  gen_cpp17.h \
+					  gen_cpp17_oper.c \
 					  gen_cs.c \
 					  gen_ruby.c \
 					  gen_java.c \
