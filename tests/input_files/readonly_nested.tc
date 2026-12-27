@@ -1,0 +1,5 @@
+%include %readonly "readonly_nested_middle.tc"
+%header "extension.h"
+%output "extension.cc"
+%node extension common
+%include "readonly_later.tc"

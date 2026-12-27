@@ -16,6 +16,11 @@
 	  in a file read with %include or in any input file on the
 	  command-line.  Previously only errors in the last input file made
 	  it fail.
+	* "%include %readonly" now protects the files that the included file
+	  names with %header and %output.  If their contents would change,
+	  treecc keeps them and fails.  Previously %readonly was ignored.
+	  The class files of the Java target are named after nodes, so they
+	  are not protected.
 
 0.3.10 (3 March 2007)
 

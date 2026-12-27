@@ -1,0 +1,5 @@
+%include %readonly "readonly_common.tc"
+%header "extension.h"
+%output "extension.cc"
+%node extension common
+%include "readonly_later.tc"

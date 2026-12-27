@@ -1,0 +1,3 @@
+%header "later.h"
+%output "later.cc"
+%node later common

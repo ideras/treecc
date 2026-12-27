@@ -1447,6 +1447,7 @@ void TreeCCParse(TreeCCContext *context)
 						}
 						TreeCCOpen(newInput, context->input->progname,
 								   file, includeFile, origInput->errors);
+						newInput->readOnly = readOnly;
 						context->input = newInput;
 						TreeCCParse(context);
 						context->input = origInput;

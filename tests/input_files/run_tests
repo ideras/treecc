@@ -1,6 +1,6 @@
 #!/bin/sh
 #
-# run_tests - Check that treecc fails on an error in any of its input files.
+# run_tests - Check how treecc handles several input files and %include.
 #
 # Copyright (C) 2026  Southern Storm Software, Pty Ltd.
 #
@@ -28,12 +28,22 @@ trap 'exit 1' 1 2 15
 LC_ALL=C
 export LC_ALL
 
-run_treecc()
+prepare_case()
 {
 	rm -rf "$WORK/case"
 	mkdir "$WORK/case"
 	cp "$CASES"/*.tc "$WORK/case"
+}
+
+run_in_case()
+{
 	(cd "$WORK/case" && "$TREECC" -o output.cc -h output.h "$@") 2>"$WORK/errors"
+}
+
+run_treecc()
+{
+	prepare_case
+	run_in_case "$@"
 }
 
 accept()
@@ -61,6 +71,64 @@ reject()
 	fi
 }
 
+write_old_contents()
+{
+	for NAME in "$@" ; do
+		echo "old contents" >"$WORK/case/$NAME"
+	done
+}
+
+has_old_contents()
+{
+	echo "old contents" | cmp -s - "$WORK/case/$1"
+}
+
+protect_common_files()
+{
+	prepare_case
+	write_old_contents common.h common.cc extension.h extension.cc \
+		later.h later.cc
+	run_in_case -O "lang=$1" "$2"
+	EXIT_STATUS=$?
+	diff "$CASES/readonly_include.err" "$WORK/errors" || return 1
+	if test $EXIT_STATUS -ne 1 ; then
+		echo "expected exit status 1 but got $EXIT_STATUS"
+		return 1
+	fi
+	for NAME in common.h common.cc ; do
+		if has_old_contents $NAME ; then : ; else
+			echo "read-only $NAME was overwritten"
+			return 1
+		fi
+	done
+	for NAME in extension.h extension.cc later.h later.cc ; do
+		if has_old_contents $NAME ; then
+			echo "$NAME was not written"
+			return 1
+		fi
+	done
+}
+
+accept_unchanged_common_files()
+{
+	prepare_case
+	run_in_case -O "lang=$1" readonly_absent.tc || return 1
+	run_in_case -O "lang=$1" readonly_include.tc
+	EXIT_STATUS=$?
+	diff /dev/null "$WORK/errors" && test $EXIT_STATUS -eq 0
+}
+
+overwrite_common_files()
+{
+	prepare_case
+	write_old_contents common.h common.cc
+	run_in_case -O "lang=$1" readonly_absent.tc || return 1
+	if has_old_contents common.h || has_old_contents common.cc ; then
+		echo "common files were not written"
+		return 1
+	fi
+}
+
 STATUS=0
 check()
 {
@@ -79,4 +147,10 @@ check reject nested_include nested_include.tc
 check reject first_invalid first_invalid.tc second_valid.tc
 check reject missing missing.tc second_valid.tc
 check reject cpp17_type cpp17_type.tc
+for LANGUAGE in C C++ C++17 ; do
+	check protect_common_files $LANGUAGE readonly_include.tc
+	check protect_common_files $LANGUAGE readonly_nested.tc
+	check accept_unchanged_common_files $LANGUAGE
+	check overwrite_common_files $LANGUAGE
+done
 exit $STATUS
