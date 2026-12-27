@@ -1,0 +1,50 @@
+#!/bin/sh
+#
+# run_cpp17_example - Run the C++17 calculator on its sample inputs.
+#
+# Copyright (C) 2026  Southern Storm Software, Pty Ltd.
+#
+# This program is free software; you can redistribute it and/or modify
+# it under the terms of the GNU General Public License as published by
+# the Free Software Foundation; either version 2 of the License, or
+# (at your option) any later version.
+#
+# This program is distributed in the hope that it will be useful,
+# but WITHOUT ANY WARRANTY; without even the implied warranty of
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+# GNU General Public License for more details.
+#
+# You should have received a copy of the GNU General Public License
+# along with this program; if not, write to the Free Software
+# Foundation, Inc., 59 Temple Place, Suite 330, Boston, MA  02111-1307  USA
+
+PROGRAM=${EXPR_CPP17:-`pwd`/expr_cpp17}
+WORK=`mktemp -d` || exit 1
+RESULT=0
+
+trap 'rm -rf "$WORK"' 0
+trap 'exit 1' 1 2 15
+
+unset LD_PRELOAD
+LC_ALL=C
+export LC_ALL
+
+cd "${srcdir:-.}" || exit 1
+
+check()
+{
+	ASAN_OPTIONS=detect_leaks=1 "$PROGRAM" "$1.in" >"$WORK/output" 2>&1
+	EXIT_STATUS=$?
+	if diff "$1.expected" "$WORK/output" && test $EXIT_STATUS -eq $2 ; then
+		echo "$1 ... ok"
+	else
+		echo "$1 ... failed (exit status $EXIT_STATUS, expected $2)"
+		RESULT=1
+	fi
+}
+
+check expr_cpp17 0
+check expr_cpp17_errors 1
+check expr_cpp17_syntax 1
+
+exit $RESULT
