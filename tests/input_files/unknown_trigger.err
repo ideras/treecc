@@ -1,0 +1,3 @@
+unknown_trigger.tc:7: `expresion *' is not a valid trigger type
+unknown_trigger.tc:9: `statemnt *' is not a valid trigger type
+unknown_trigger.tc:11: `expresion *' is not a valid trigger type

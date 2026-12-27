@@ -1,0 +1,12 @@
+%node expression %typedef
+%node number expression
+%node statement %typedef
+%node print statement
+%node assign statement
+%node block statement
+%operation int first_unknown([expresion *e], [statement *s]) = {0}
+first_unknown(expression, block) { return 1; }
+%operation int last_unknown([expression *e], [statemnt *s]) = {0}
+last_unknown(number, block) { return 1; }
+%operation %inline %split int all_split([expresion *e], [statement *s]) = {0}
+all_split(number, block) { return 1; }

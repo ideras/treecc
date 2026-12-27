@@ -435,6 +435,20 @@ static void VerifyMultiCoverage(TreeCCContext *context, TreeCCOperation *oper,
 					nodeStack, nodeStackTop);
 }
 
+static int HasUnknownTrigger(TreeCCContext *context, const TreeCCOperation *oper)
+{
+	const TreeCCParam *param;
+	for(param = oper->params; param != 0; param = param->next)
+	{
+		if((param->flags & TREECC_PARAM_TRIGGER) != 0 &&
+		   !TreeCCNodeFindByType(context, param->type))
+		{
+			return 1;
+		}
+	}
+	return 0;
+}
+
 /*
  * Test the coverage of a multi-trigger operation.
  */
@@ -486,6 +500,11 @@ static void MultiCoverageTest(TreeCCContext *context, TreeCCOperation *oper)
 			}
 		}
 		param = param->next;
+	}
+
+	if(HasUnknownTrigger(context, oper))
+	{
+		return;
 	}
 
 	/* Create the "sortedCases" array */
