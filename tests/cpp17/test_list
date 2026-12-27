@@ -22,13 +22,18 @@ run tree
 run locations
 run no_locations
 run kinds
+without_rtti run_unique kinds
+without_rtti run_shared kinds
 run_shared shared_children
 fails_to_compile invalid_uses COPY_NODE
 fails_to_compile invalid_uses MOVE_NODE
 fails_to_compile invalid_uses ASSIGN_NODE
 fails_to_compile invalid_uses CONSTRUCT_NODE
 fails_to_compile invalid_uses CREATE_ABSTRACT_NODE
+fails_to_compile invalid_uses CAST_TO_HAND_WRITTEN_NODE
 run split_files
+without_rtti run_unique split_files
+without_rtti run_shared split_files
 run virtual_operations
 run operations
 run trigger_combinations

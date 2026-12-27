@@ -29,7 +29,9 @@ int main()
 	std::cout << both->right->as<intnum>()->num << "\n";
 	const expression &constant = *sum;
 	const plus *found = constant.as<plus>();
-	std::cout << (found == sum.get()) << "\n";
+	std::cout << (found == sum.get()) << (constant.as<intnum>() == nullptr) << "\n";
+	const binary *read_only = sum->as<const binary>();
+	std::cout << (read_only == both) << (constant.as<const binary>() == both) << (sum->as<const intnum>() == nullptr) << "\n";
 	describe("sum", *sum);
 
 	std::cout << state.statementCreate()->getKindName() << "\n";
