@@ -40,6 +40,7 @@ void TreeCCOpen(TreeCCInput *input, char *progname,
 	input->sawEOF = 0;
 	input->parseLiteral = 1;
 	input->readOnly = 0;
+	input->cppCode = 0;
 	input->cppTokens = 0;
 	input->precededBySpace = 0;
 }
@@ -259,6 +260,130 @@ static void LiteralCodeDefn(TreeCCInput *input, int tillEnd)
 	FinalizeBuffer(input, len, currlen);
 }
 
+#define RAW_DELIMITER_MAX 16
+
+static int PeekChar(TreeCCInput *input)
+{
+	int ch = getc(input->stream);
+	ungetc(ch, input->stream);
+	return ch;
+}
+
+static void AppendCode(TreeCCInput *input, int ch, int *len, int *currlen)
+{
+	input->buffer[(*len)++] = (char)ch;
+	if(*len >= (TREECC_BUFSIZ - 1))
+	{
+		*currlen = FlushBuffer(input, *len, *currlen);
+		*len = 0;
+	}
+}
+
+static int ReadRawTerminator(TreeCCInput *input, char *terminator, int *len,
+							 int *currlen)
+{
+	int size = 1;
+	int ch = PeekChar(input);
+	terminator[0] = ')';
+	while(ch != EOF && ch != '\n' && ch != '\r')
+	{
+		AppendCode(input, getc(input->stream), len, currlen);
+		if(ch == '(' || ch == '"')
+		{
+			terminator[size++] = '"';
+			terminator[size] = '\0';
+			return ch == '(';
+		}
+		if(size > RAW_DELIMITER_MAX)
+		{
+			TreeCCAbort(input, "raw string delimiter is too long");
+		}
+		terminator[size++] = (char)ch;
+		ch = PeekChar(input);
+	}
+	TreeCCErrorOnLine(input, input->filename, input->nextline,
+					  "end of line inside string");
+	return 0;
+}
+
+static int ReadCodeChar(TreeCCInput *input)
+{
+	int ch = getc(input->stream);
+	if(ch == '\r')
+	{
+		if(PeekChar(input) == '\n')
+		{
+			getc(input->stream);
+		}
+		ch = '\n';
+	}
+	if(ch == '\n')
+	{
+		++(input->nextline);
+	}
+	return ch;
+}
+
+static void RawString(TreeCCInput *input, int *len, int *currlen)
+{
+	char terminator[RAW_DELIMITER_MAX + 3];
+	long linenum = input->nextline;
+	int matched = 0;
+	int ch;
+	AppendCode(input, getc(input->stream), len, currlen);
+	if(!ReadRawTerminator(input, terminator, len, currlen))
+	{
+		return;
+	}
+	while(terminator[matched] != '\0')
+	{
+		ch = ReadCodeChar(input);
+		if(ch == EOF)
+		{
+			TreeCCErrorOnLine(input, input->filename, linenum,
+							  "end of file inside string");
+			return;
+		}
+		AppendCode(input, ch, len, currlen);
+		if(ch != terminator[matched])
+		{
+			matched = 0;
+		}
+		if(ch == terminator[matched])
+		{
+			++matched;
+		}
+	}
+}
+
+static int IsRawStringPrefix(const char *word)
+{
+	return !strcmp(word, "R") || !strcmp(word, "LR") || !strcmp(word, "uR") ||
+		   !strcmp(word, "UR") || !strcmp(word, "u8R");
+}
+
+static void CppCodeWord(TreeCCInput *input, int ch, int *len, int *currlen)
+{
+	char word[5];
+	int size = 0;
+	int isNumber = (ch >= '0' && ch <= '9');
+	AppendCode(input, ch, len, currlen);
+	word[size++] = (char)ch;
+	while(TREECC_IS_IDENT(ch = PeekChar(input)) || (isNumber && ch == '\''))
+	{
+		AppendCode(input, getc(input->stream), len, currlen);
+		if(size < (int)sizeof(word) - 1)
+		{
+			word[size++] = (char)ch;
+		}
+	}
+	word[size] = '\0';
+	if(ch == '"' && IsRawStringPrefix(word))
+	{
+		RawString(input, len, currlen);
+	}
+}
+
 /*
  * Recognise a literal code section.  This version is a little
  * harder because we need to find a matching '}', while handling
@@ -297,6 +422,10 @@ static void LiteralCode(TreeCCInput *input)
 			/* Go in one code level */
 			++level;
 			input->buffer[len++] = '{';
+		}
+		else if(input->cppCode && TREECC_IS_IDENT(ch))
+		{
+			CppCodeWord(input, ch, &len, &currlen);
 		}
 		else if(ch == '"' || ch == '\'')
 		{
@@ -581,13 +710,6 @@ static void RecogString(TreeCCInput *input, int quotech)
 	FinalizeBuffer(input, len, currlen);
 }
 
-static int PeekChar(TreeCCInput *input)
-{
-	int ch = getc(input->stream);
-	ungetc(ch, input->stream);
-	return ch;
-}
-
 static int AppendCppChar(TreeCCInput *input, int len, int ch)
 {
 	if(len >= (TREECC_BUFSIZ - 1))
@@ -631,12 +753,13 @@ static void RecogCppQuoted(TreeCCInput *input, int quotech)
 	while(1);
 }
 
-static int StartsOtherToken(int ch, int next)
+static int StartsOtherToken(TreeCCInput *input, int ch, int next)
 {
+	int insideBrackets = !input->parseLiteral;
 	return (ch == ':' && next == ':') ||
 		   (ch == '/' && (next == '/' || next == '*')) ||
-		   (ch == '%' && (next == '{' || next == '%' ||
-						  TREECC_IS_START_IDENT(next)));
+		   (ch == '%' && (next == '{' || next == '%')) ||
+		   (ch == '%' && !insideBrackets && TREECC_IS_START_IDENT(next));
 }
 
 static int IsCppOperatorPair(int ch, int next)
@@ -651,7 +774,7 @@ static int RecogCppPunctuator(TreeCCInput *input, int ch)
 	int next = PeekChar(input);
 	int len;
 	if(ch == '\0' || !strchr("<>+-/%|^~!?:.", ch) ||
-	   StartsOtherToken(ch, next))
+	   StartsOtherToken(input, ch, next))
 	{
 		return 0;
 	}

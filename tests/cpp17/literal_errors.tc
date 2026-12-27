@@ -1,0 +1,26 @@
+%option lang = "C++17"
+
+%{
+#include "literal_errors.h"
+%}
+
+%node expression %abstract %typedef
+
+%node intnum expression
+
+%operation int inside(expression *e)
+
+inside(intnum)
+{
+	const char *text = R"(one
+two
+three)";
+	return text;
+}
+
+%operation int after(expression *e)
+
+after(intnum)
+{
+	return "after";
+}

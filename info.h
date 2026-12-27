@@ -43,6 +43,7 @@ typedef struct _tagTreeCCOptionUse TreeCCOptionUse;
  * Field definition flags.
  */
 #define	TREECC_FIELD_NOCREATE		1
+#define TREECC_FIELD_MUTABLE 2
 
 /*
  * Node definition flags.

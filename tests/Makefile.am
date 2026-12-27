@@ -117,11 +117,18 @@ EXTRA_DIST= run_tests \
 			cpp17/lang_changed_after_node.tc \
 			cpp17/lang_command_line.tc \
 			cpp17/lang_option.tc \
+			cpp17/literal_errors.tc \
+			cpp17/literals.cc \
+			cpp17/literals.out \
+			cpp17/literals.tc \
 			cpp17/locations.cc \
 			cpp17/locations.out \
 			cpp17/locations.tc \
 			cpp17/missing_operation_names.err \
 			cpp17/missing_operation_names.tc \
+			cpp17/modifiers.cc \
+			cpp17/modifiers.out \
+			cpp17/modifiers.tc \
 			cpp17/no_locations.cc \
 			cpp17/no_locations.out \
 			cpp17/no_locations.tc \
@@ -154,6 +161,8 @@ EXTRA_DIST= run_tests \
 			cpp17/trigger_combinations.tc \
 			cpp17/trigger_types.err \
 			cpp17/trigger_types.tc \
+			cpp17/unfinished_raw_string.err \
+			cpp17/unfinished_raw_string.tc \
 			cpp17/unsupported_command_line.err \
 			cpp17/unsupported_command_line.tc \
 			cpp17/unsupported_options.err \
