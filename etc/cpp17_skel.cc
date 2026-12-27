@@ -23,19 +23,19 @@
 
 void YYNODESTATE::setLocation(const std::string &filename, long linenum)
 {
-	if(!filename__ || *filename__ != filename)
+	if(!yy__filename || *yy__filename != filename)
 	{
-		filename__ = std::make_shared<const std::string>(filename);
+		yy__filename = std::make_shared<const std::string>(filename);
 	}
-	linenum__ = linenum;
+	yy__linenum = linenum;
 }
 
 std::shared_ptr<const std::string> YYNODESTATE::currFilename() const
 {
-	return filename__;
+	return yy__filename;
 }
 
 long YYNODESTATE::currLinenum() const
 {
-	return linenum__;
+	return yy__linenum;
 }

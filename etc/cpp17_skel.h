@@ -4,5 +4,5 @@
 
 private:
 
-	std::shared_ptr<const std::string> filename__;
-	long linenum__ = 0;
+	std::shared_ptr<const std::string> yy__filename;
+	long yy__linenum = 0;

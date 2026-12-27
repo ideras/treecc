@@ -30,7 +30,6 @@ extern "C" {
 
 #define FIRST_INITIALIZER "\n\t: "
 #define NEXT_INITIALIZER ",\n\t  "
-#define KIND_TRAIT "yy_kind_of"
 
 static void WriteHeaderStart(TreeCCStream *stream)
 {
@@ -169,9 +168,9 @@ static void MapTypeToKind(TreeCCContext *context, TreeCCNode *node)
 	if(IsClass(node))
 	{
 		TreeCCStreamPrint(CommonHeader(context),
-						  "template<> struct %s<%s> : "
+						  "template<> struct %s__kind_of<%s> : "
 						  "std::integral_constant<int, %s_kind> {};\n",
-						  KIND_TRAIT, node->name, node->name);
+						  context->yy_replacement, node->name, node->name);
 	}
 }
 
@@ -218,31 +217,31 @@ void TreeCCCpp17WriteMovableType(TreeCCStream *stream, char *type)
 	}
 }
 
+static void WriteGlobalName(const TreeCCContext *context, TreeCCStream *stream,
+							const char *name)
+{
+	if(context->namespace)
+	{
+		TreeCCStreamPrint(stream, "::%s", context->namespace);
+	}
+	TreeCCStreamPrint(stream, "::%s", name);
+}
+
 typedef void (*FieldWriter)(TreeCCStream *stream, const TreeCCField *field);
 
-static void WriteFactoryParameter(TreeCCStream *stream,
-								  const TreeCCField *field)
+static void WritePublicParameter(TreeCCStream *stream,
+								 const TreeCCField *field)
 {
 	TreeCCCpp17WriteMovableDeclaration(stream, field->type, field->name);
 }
 
-static void WriteConstructorParameter(TreeCCStream *stream,
-									  const TreeCCField *field)
+static void WriteParameter(TreeCCStream *stream, const TreeCCField *field)
 {
-	WriteFactoryParameter(stream, field);
+	WritePublicParameter(stream, field);
 	TreeCCStreamPrint(stream, "__");
 }
 
-static void WriteFactoryArgument(TreeCCStream *stream,
-								 const TreeCCField *field)
-{
-	TreeCCStreamPrint(stream, "std::forward<");
-	TreeCCCpp17WriteMovableType(stream, field->type);
-	TreeCCStreamPrint(stream, ">(%s)", field->name);
-}
-
-static void WriteConstructorArgument(TreeCCStream *stream,
-									 const TreeCCField *field)
+static void WriteArgument(TreeCCStream *stream, const TreeCCField *field)
 {
 	TreeCCStreamPrint(stream, "std::forward<");
 	TreeCCCpp17WriteMovableType(stream, field->type);
@@ -275,9 +274,10 @@ static void WriteConstructorHead(TreeCCContext *context, TreeCCStream *stream,
 	TreeCCStreamPrint(stream, "%s(", node->name);
 	if(context->track_lines)
 	{
-		TreeCCStreamPrint(stream, "const %s &yy_state", context->state_type);
+		TreeCCStreamPrint(stream, "const %s &%s__state", context->state_type,
+						  context->yy_replacement);
 	}
-	WriteCreateFields(stream, node, WriteConstructorParameter,
+	WriteCreateFields(stream, node, WriteParameter,
 					  context->track_lines);
 	TreeCCStreamPrint(stream, ")");
 }
@@ -291,21 +291,23 @@ static void DeclareLocationMethods(TreeCCStream *stream)
 	TreeCCStreamPrint(stream, "\tvoid setLinenum(long linenum);\n\n");
 }
 
-static void DefineCast(TreeCCStream *stream, const char *resultQualifier,
+static void DefineCast(const TreeCCContext *context, TreeCCStream *stream,
+					   const char *resultQualifier,
 					   const char *methodQualifier)
 {
 	TreeCCStreamPrint(stream, "\ttemplate<class T> %sT *as()%s\n\t{\n",
 					  resultQualifier, methodQualifier);
-	TreeCCStreamPrint(stream, "\t\treturn isA(%s<std::remove_cv_t<T>>::value) "
-							  "? static_cast<%sT *>(this) : nullptr;\n\t}\n",
-					  KIND_TRAIT, resultQualifier);
+	TreeCCStreamPrint(stream,
+					  "\t\treturn isA(%s__kind_of<std::remove_cv_t<T>>::value) "
+					  "? static_cast<%sT *>(this) : nullptr;\n\t}\n",
+					  context->yy_replacement, resultQualifier);
 }
 
-static void DefineCasts(TreeCCStream *stream)
+static void DefineCasts(const TreeCCContext *context, TreeCCStream *stream)
 {
-	DefineCast(stream, "", "");
+	DefineCast(context, stream, "", "");
 	TreeCCStreamPrint(stream, "\n");
-	DefineCast(stream, "const ", " const");
+	DefineCast(context, stream, "const ", " const");
 }
 
 static void DeclareRootMethods(TreeCCContext *context, TreeCCStream *stream,
@@ -323,7 +325,7 @@ static void DeclareRootMethods(TreeCCContext *context, TreeCCStream *stream,
 	{
 		DeclareLocationMethods(stream);
 	}
-	DefineCasts(stream);
+	DefineCasts(context, stream);
 }
 
 static void DeclareDerivedMethods(TreeCCStream *stream, const TreeCCNode *node)
@@ -361,12 +363,15 @@ static void DeclareConstructor(TreeCCContext *context, TreeCCStream *stream,
 	TreeCCStreamPrint(stream, ";\n");
 }
 
-static void DeclareLocationFields(TreeCCStream *stream)
+static void DeclareLocationFields(const TreeCCContext *context,
+								  TreeCCStream *stream)
 {
 	TreeCCStreamPrint(stream, "\nprivate:\n\n");
 	TreeCCStreamPrint(stream,
-					  "\tstd::shared_ptr<const std::string> filename__;\n");
-	TreeCCStreamPrint(stream, "\tlong linenum__;\n");
+					  "\tstd::shared_ptr<const std::string> %s__filename;\n",
+					  context->yy_replacement);
+	TreeCCStreamPrint(stream, "\tlong %s__linenum;\n",
+					  context->yy_replacement);
 }
 
 static void DeclareClass(TreeCCContext *context, TreeCCNode *node)
@@ -396,7 +401,7 @@ static void DeclareClass(TreeCCContext *context, TreeCCNode *node)
 	DeclareConstructor(context, stream, node);
 	if(HasLocation(context, node))
 	{
-		DeclareLocationFields(stream);
+		DeclareLocationFields(context, stream);
 	}
 	TreeCCStreamPrint(stream, "};\n\n");
 }
@@ -404,12 +409,13 @@ static void DeclareClass(TreeCCContext *context, TreeCCNode *node)
 static void WriteBaseInitializer(TreeCCContext *context, TreeCCStream *stream,
 								 const TreeCCNode *node)
 {
-	TreeCCStreamPrint(stream, "%s(", node->parent->name);
+	WriteGlobalName(context, stream, node->parent->name);
+	TreeCCStreamPrint(stream, "(");
 	if(context->track_lines)
 	{
-		TreeCCStreamPrint(stream, "yy_state");
+		TreeCCStreamPrint(stream, "%s__state", context->yy_replacement);
 	}
-	WriteCreateFields(stream, node->parent, WriteConstructorArgument,
+	WriteCreateFields(stream, node->parent, WriteArgument,
 					  context->track_lines);
 	TreeCCStreamPrint(stream, ")");
 }
@@ -420,7 +426,7 @@ static void WriteFieldInitializer(TreeCCStream *stream,
 	TreeCCStreamPrint(stream, "%s(", field->name);
 	if(IsCreateField(field))
 	{
-		WriteConstructorArgument(stream, field);
+		WriteArgument(stream, field);
 	}
 	else if(field->value)
 	{
@@ -446,6 +452,7 @@ static const char *WriteFieldInitializers(TreeCCStream *stream,
 static void ImplementConstructor(TreeCCContext *context, TreeCCStream *stream,
 								 const TreeCCNode *node)
 {
+	const char *yy = context->yy_replacement;
 	const char *separator = FIRST_INITIALIZER;
 	TreeCCStreamPrint(stream, "%s::", node->name);
 	WriteConstructorHead(context, stream, node);
@@ -458,50 +465,66 @@ static void ImplementConstructor(TreeCCContext *context, TreeCCStream *stream,
 	separator = WriteFieldInitializers(stream, node, separator);
 	if(HasLocation(context, node))
 	{
-		TreeCCStreamPrint(stream, "%sfilename__(yy_state.currFilename())",
-						  separator);
-		TreeCCStreamPrint(stream, "%slinenum__(yy_state.currLinenum())",
-						  NEXT_INITIALIZER);
+		TreeCCStreamPrint(stream, "%s%s__filename(%s__state.currFilename())",
+						  separator, yy, yy);
+		TreeCCStreamPrint(stream, "%s%s__linenum(%s__state.currLinenum())",
+						  NEXT_INITIALIZER, yy, yy);
 	}
 	TreeCCStreamPrint(stream, "\n{\n}\n\n");
 }
 
-static void ImplementIsA(TreeCCStream *stream, const TreeCCNode *node)
+static void WriteKind(const TreeCCContext *context, TreeCCStream *stream,
+					  const TreeCCNode *node)
 {
-	TreeCCStreamPrint(stream, "bool %s::isA(int kind) const\n", node->name);
-	TreeCCStreamPrint(stream, "{\n\treturn kind == %s_kind", node->name);
+	WriteGlobalName(context, stream, node->name);
+	TreeCCStreamPrint(stream, "_kind");
+}
+
+static void ImplementIsA(const TreeCCContext *context, TreeCCStream *stream,
+						 const TreeCCNode *node)
+{
+	TreeCCStreamPrint(stream, "bool %s::isA(int kind__) const\n", node->name);
+	TreeCCStreamPrint(stream, "{\n\treturn kind__ == ");
+	WriteKind(context, stream, node);
 	if(node->parent)
 	{
-		TreeCCStreamPrint(stream, " || %s::isA(kind)", node->parent->name);
+		TreeCCStreamPrint(stream, " || %s::isA(kind__)", node->parent->name);
 	}
 	TreeCCStreamPrint(stream, ";\n}\n\n");
 }
 
-static void ImplementLocationMethods(TreeCCStream *stream, const char *name)
+static void ImplementLocationMethods(const TreeCCContext *context,
+									 TreeCCStream *stream, const char *name)
 {
+	const char *yy = context->yy_replacement;
 	TreeCCStreamPrint(stream, "const std::string &%s::getFilename() const\n",
 					  name);
-	TreeCCStreamPrint(stream, "{\n\tstatic const std::string unknown;\n");
-	TreeCCStreamPrint(stream,
-					  "\treturn filename__ ? *filename__ : unknown;\n}\n\n");
+	TreeCCStreamPrint(stream, "{\n\tstatic const std::string unknown__;\n");
+	TreeCCStreamPrint(
+		stream, "\treturn %s__filename ? *%s__filename : unknown__;\n}\n\n",
+		yy, yy);
 	TreeCCStreamPrint(stream, "long %s::getLinenum() const\n", name);
-	TreeCCStreamPrint(stream, "{\n\treturn linenum__;\n}\n\n");
+	TreeCCStreamPrint(stream, "{\n\treturn %s__linenum;\n}\n\n", yy);
 	TreeCCStreamPrint(stream,
-					  "void %s::setFilename(const std::string &filename)\n",
+					  "void %s::setFilename(const std::string &filename__)\n",
 					  name);
-	TreeCCStreamPrint(stream, "{\n\tfilename__ = "
-							  "std::make_shared<const std::string>(filename);"
-							  "\n}\n\n");
-	TreeCCStreamPrint(stream, "void %s::setLinenum(long linenum)\n", name);
-	TreeCCStreamPrint(stream, "{\n\tlinenum__ = linenum;\n}\n\n");
+	TreeCCStreamPrint(stream,
+					  "{\n\t%s__filename = "
+					  "std::make_shared<const std::string>(filename__);"
+					  "\n}\n\n",
+					  yy);
+	TreeCCStreamPrint(stream, "void %s::setLinenum(long linenum__)\n", name);
+	TreeCCStreamPrint(stream, "{\n\t%s__linenum = linenum__;\n}\n\n", yy);
 }
 
-static void ImplementMethods(TreeCCStream *stream, const TreeCCNode *node)
+static void ImplementMethods(const TreeCCContext *context, TreeCCStream *stream,
+							 const TreeCCNode *node)
 {
 	const char *name = node->name;
 	TreeCCStreamPrint(stream, "%s::~%s() = default;\n\n", name, name);
-	TreeCCStreamPrint(stream, "int %s::getKind() const\n", name);
-	TreeCCStreamPrint(stream, "{\n\treturn %s_kind;\n}\n\n", name);
+	TreeCCStreamPrint(stream, "int %s::getKind() const\n{\n\treturn ", name);
+	WriteKind(context, stream, node);
+	TreeCCStreamPrint(stream, ";\n}\n\n");
 	TreeCCStreamPrint(stream, "const char *%s::getKindName() const\n", name);
 	TreeCCStreamPrint(stream, "{\n\treturn \"%s\";\n}\n\n", name);
 }
@@ -511,12 +534,12 @@ static void ImplementClass(TreeCCContext *context, TreeCCNode *node)
 	if(IsClass(node))
 	{
 		ImplementConstructor(context, node->source, node);
-		ImplementMethods(node->source, node);
-		ImplementIsA(node->source, node);
+		ImplementMethods(context, node->source, node);
+		ImplementIsA(context, node->source, node);
 	}
 	if(IsClass(node) && HasLocation(context, node))
 	{
-		ImplementLocationMethods(node->source, node->name);
+		ImplementLocationMethods(context, node->source, node->name);
 	}
 	TreeCCCpp17ImplementVirtuals(context, node);
 }
@@ -528,7 +551,7 @@ static void DeclareFactory(TreeCCContext *context, TreeCCNode *node)
 	{
 		TreeCCStreamPrint(stream, "\t%s<%s> %sCreate(",
 						  context->ptr_name, node->name, node->name);
-		WriteCreateFields(stream, node, WriteFactoryParameter, 0);
+		WriteCreateFields(stream, node, WritePublicParameter, 0);
 		TreeCCStreamPrint(stream, ");\n");
 	}
 }
@@ -542,14 +565,14 @@ static void ImplementFactory(TreeCCContext *context, TreeCCNode *node)
 	}
 	TreeCCStreamPrint(stream, "%s<%s> %s::%sCreate(", context->ptr_name,
 					  node->name, context->state_type, node->name);
-	WriteCreateFields(stream, node, WriteFactoryParameter, 0);
+	WriteCreateFields(stream, node, WriteParameter, 0);
 	TreeCCStreamPrint(stream, ")\n{\n\treturn %s<%s>(new %s(",
 					  context->ptr_name, node->name, node->name);
 	if(context->track_lines)
 	{
 		TreeCCStreamPrint(stream, "*this");
 	}
-	WriteCreateFields(stream, node, WriteFactoryArgument,
+	WriteCreateFields(stream, node, WriteArgument,
 					  context->track_lines);
 	TreeCCStreamPrint(stream, "));\n}\n\n");
 }
@@ -585,7 +608,8 @@ static void GenerateCommonHeader(TreeCCContext *context)
 	TreeCCNodeVisitAll(context, DeclareClassName);
 	TreeCCStreamPrint(stream, "\n");
 	TreeCCNodeVisitAll(context, DefineKind);
-	TreeCCStreamPrint(stream, "\ntemplate<class T> struct %s;\n", KIND_TRAIT);
+	TreeCCStreamPrint(stream, "\ntemplate<class T> struct %s__kind_of;\n",
+					  context->yy_replacement);
 	TreeCCNodeVisitAll(context, MapTypeToKind);
 	TreeCCStreamPrint(stream, "\n");
 	TreeCCNodeVisitAll(context, DefineEnum);
