@@ -82,6 +82,7 @@ typedef struct _tagTreeCCOptionUse TreeCCOptionUse;
 
 #define TREECC_OWNERSHIP_UNIQUE 0
 #define TREECC_OWNERSHIP_SHARED 1
+#define TREECC_OWNERSHIP_ARENA 2
 
 /*
  * Information that is stored about a field.

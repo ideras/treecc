@@ -1,4 +1,10 @@
 
+0.3.13 (not yet released)
+
+	* Add "arena" as a value of the "ownership" option for C++17.  The
+	  state object owns every node, "ptr" is a copyable class that does
+	  not destroy anything, and "releaseNodes" destroys all the nodes.
+
 0.3.12 (27 December 2026)
 
 	* Add the "C++17" output language, selected with

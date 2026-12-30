@@ -1,0 +1,9 @@
+%option lang = "C++17"
+%option ownership = arena
+
+%node expression %abstract %typedef
+
+%node intnum expression =
+{
+	int num;
+}

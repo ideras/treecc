@@ -103,6 +103,7 @@ cmake -DBUILD_CPP_EXAMPLE=ON -B build -S .
 * `expr_c` — C expression evaluator example (if `yacc`/`lex` available)
 * `expr_cpp17` — C++17 calculator example (if Bison 3.2 or later, Flex and a C++17 compiler are available)
 * `expr_cpp17_shared` — the same calculator with shared ownership
+* `expr_cpp17_arena` — the same calculator with arena ownership
 * `test_input`, `test_parse`, `test_output`, `normalize` — Test programs
 
 #### Installation

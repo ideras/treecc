@@ -1,0 +1,30 @@
+%option lang = "C++17"
+%option ownership = arena
+
+%decls %{
+#include "probe.h"
+#include <vector>
+%}
+
+%{
+#include "arena_pointer.h"
+%}
+
+%node expression %abstract %typedef
+
+%node plus expression =
+{
+	ptr<expression> left;
+	ptr<expression> right;
+}
+
+%node intnum expression =
+{
+	int num;
+	probe watched;
+}
+
+%node statement %typedef =
+{
+	probe watched;
+}

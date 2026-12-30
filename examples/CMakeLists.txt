@@ -133,6 +133,7 @@ else()
 
     add_cpp17_example(expr_cpp17 ${CMAKE_CURRENT_BINARY_DIR} unique)
     add_cpp17_example(expr_cpp17_shared ${CMAKE_CURRENT_BINARY_DIR}/shared shared)
+    add_cpp17_example(expr_cpp17_arena ${CMAKE_CURRENT_BINARY_DIR}/arena arena)
 
     add_test(
         NAME cpp17_example

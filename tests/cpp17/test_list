@@ -1,6 +1,7 @@
 accept lang_option
 accept lang_command_line -O lang=C++17
 accept lang_command_line -O lang=C++17 -O ownership=shared -O ptr_name=owned
+accept lang_command_line -O lang=C++17 -O ownership=arena
 reject lang_after_node
 reject lang_after_enum
 reject lang_changed_after_node
@@ -11,7 +12,6 @@ reject ownership_values
 reject kind_type_values
 reject kind_type_node
 reject kind_type_enum
-reject arena_command_line -O lang=C++17 -O ownership=arena
 run field_types
 run operation_types
 reject node_by_value
@@ -21,15 +21,21 @@ reject incomplete_fields
 reject incomplete_operations
 reject missing_operation_names
 reject trigger_types
-run tree
-run locations
+run_unique tree
+run_shared tree
+run_unique locations
+run_shared locations
 run no_locations
 run kinds
 without_rtti run_unique kinds
 without_rtti run_shared kinds
+without_rtti run_arena kinds
 run renamed_kind
 run_shared shared_children
+run_arena arena_pointer
+run_arena arena_deep
 fails_to_compile invalid_uses NUMBER_AS_KIND
+fails_to_compile invalid_uses RELEASE_NODES
 fails_to_compile invalid_uses COPY_NODE
 fails_to_compile invalid_uses MOVE_NODE
 fails_to_compile invalid_uses ASSIGN_NODE
@@ -38,9 +44,17 @@ fails_to_compile invalid_uses CREATE_ABSTRACT_NODE
 fails_to_compile invalid_uses CAST_TO_HAND_WRITTEN_NODE
 fails_to_compile invalid_uses CAST_TO_OTHER_ROOT
 fails_to_compile invalid_uses CAST_TO_BASE_TYPE
+fails_to_compile arena_invalid_uses POINTER_FROM_NODE
+fails_to_compile arena_invalid_uses ASSIGN_FROM_NODE
+fails_to_compile arena_invalid_uses RELEASE_POINTER
+fails_to_compile arena_invalid_uses RESET_TO_NODE
+fails_to_compile arena_invalid_uses NARROW_POINTER
+fails_to_compile arena_invalid_uses UNIQUE_POINTER_FROM_POINTER
+fails_to_compile arena_invalid_uses COPY_STATE
 run split_files
 without_rtti run_unique split_files
 without_rtti run_shared split_files
+without_rtti run_arena split_files
 run virtual_operations
 run operations
 run trigger_combinations

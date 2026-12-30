@@ -31,11 +31,24 @@ extern "C" {
 #define FIRST_INITIALIZER "\n\t: "
 #define NEXT_INITIALIZER ",\n\t  "
 
-static void WriteHeaderStart(TreeCCStream *stream)
+static int UsesArena(const TreeCCContext *context)
+{
+	return context->ownership == TREECC_OWNERSHIP_ARENA;
+}
+
+static void WriteHeaderStart(const TreeCCContext *context,
+							 TreeCCStream *stream)
 {
 	TreeCCStreamHeaderTop(stream);
 	TreeCCStreamPrint(stream, "\n#include <memory>\n#include <string>\n"
-							  "#include <type_traits>\n#include <utility>\n\n");
+							  "#include <type_traits>\n#include <utility>\n");
+	if(UsesArena(context))
+	{
+		TreeCCStreamPrint(stream, "#include <cstddef>\n"
+								  "#include <memory_resource>\n"
+								  "#include <new>\n#include <vector>\n");
+	}
+	TreeCCStreamPrint(stream, "\n");
 }
 
 static void WriteSourceStart(TreeCCContext *context, TreeCCStream *stream)
@@ -55,7 +68,7 @@ static void WriteStreamStarts(TreeCCContext *context)
 	{
 		if(stream->isHeader)
 		{
-			WriteHeaderStart(stream);
+			WriteHeaderStart(context, stream);
 		}
 		else
 		{
@@ -107,6 +120,11 @@ static void WriteStreamEnds(TreeCCContext *context)
 static void DeclareOwnerTemplate(TreeCCContext *context, TreeCCStream *stream)
 {
 	const char *smartPointer = "std::unique_ptr";
+	if(UsesArena(context))
+	{
+		TreeCCIncludeSkeleton(context, stream, "cpp17_arena_skel.h");
+		return;
+	}
 	if(context->ownership == TREECC_OWNERSHIP_SHARED)
 	{
 		smartPointer = "std::shared_ptr";
@@ -553,6 +571,62 @@ static void DeclareFactory(TreeCCContext *context, TreeCCNode *node)
 	}
 }
 
+static int IsRootClass(const TreeCCNode *node)
+{
+	return IsClass(node) && !node->parent;
+}
+
+static const TreeCCNode *RootOf(const TreeCCNode *node)
+{
+	while(node->parent)
+	{
+		node = node->parent;
+	}
+	return node;
+}
+
+static void WriteConstructorArguments(TreeCCContext *context,
+									  TreeCCStream *stream,
+									  const TreeCCNode *node)
+{
+	TreeCCStreamPrint(stream, "(");
+	if(context->track_lines)
+	{
+		TreeCCStreamPrint(stream, "*this");
+	}
+	WriteCreateFields(stream, node, WriteArgument,
+					  context->track_lines);
+	TreeCCStreamPrint(stream, ")");
+}
+
+static void ImplementHeapCreation(TreeCCContext *context, TreeCCStream *stream,
+								  const TreeCCNode *node)
+{
+	TreeCCStreamPrint(stream, "\treturn %s<%s>(new %s",
+					  context->ptr_name, node->name, node->name);
+	WriteConstructorArguments(context, stream, node);
+	TreeCCStreamPrint(stream, ");\n");
+}
+
+static void ImplementArenaCreation(TreeCCContext *context,
+								   TreeCCStream *stream, const TreeCCNode *node)
+{
+	const char *yy = context->yy_replacement;
+	const char *name = node->name;
+	TreeCCStreamPrint(stream,
+					  "\tstd::unique_ptr<%s, %s__destroy_node> %s__node(\n"
+					  "\t\t::new(%s__resource.allocate(sizeof(%s), alignof(%s))) "
+					  "%s",
+					  name, yy, yy, yy, name, name, name);
+	WriteConstructorArguments(context, stream, node);
+	TreeCCStreamPrint(stream,
+					  ");\n\t%s *%s__result = %s__node.get();\n"
+					  "\t%s__%s__nodes.push_back(std::move(%s__node));\n"
+					  "\treturn %s<%s>(%s__result);\n",
+					  name, yy, yy, yy, RootOf(node)->name, yy,
+					  context->ptr_name, name, yy);
+}
+
 static void ImplementFactory(TreeCCContext *context, TreeCCNode *node)
 {
 	TreeCCStream *stream = CommonSource(context);
@@ -563,27 +637,91 @@ static void ImplementFactory(TreeCCContext *context, TreeCCNode *node)
 	TreeCCStreamPrint(stream, "%s<%s> %s::%sCreate(", context->ptr_name,
 					  node->name, context->state_type, node->name);
 	WriteCreateFields(stream, node, WriteParameter, 0);
-	TreeCCStreamPrint(stream, ")\n{\n\treturn %s<%s>(new %s(",
-					  context->ptr_name, node->name, node->name);
-	if(context->track_lines)
+	TreeCCStreamPrint(stream, ")\n{\n");
+	if(UsesArena(context))
 	{
-		TreeCCStreamPrint(stream, "*this");
+		ImplementArenaCreation(context, stream, node);
 	}
-	WriteCreateFields(stream, node, WriteArgument,
-					  context->track_lines);
-	TreeCCStreamPrint(stream, "));\n}\n\n");
+	else
+	{
+		ImplementHeapCreation(context, stream, node);
+	}
+	TreeCCStreamPrint(stream, "}\n\n");
+}
+
+static void DeclareNodeList(TreeCCContext *context, TreeCCNode *node)
+{
+	const char *yy = context->yy_replacement;
+	if(IsRootClass(node))
+	{
+		TreeCCStreamPrint(CommonHeader(context),
+						  "\tstd::vector<std::unique_ptr<%s, %s__destroy_node>> "
+						  "%s__%s__nodes;\n",
+						  node->name, yy, yy, node->name);
+	}
+}
+
+static void DeclareArenaStorage(TreeCCContext *context, TreeCCStream *stream)
+{
+	TreeCCStreamPrint(stream, "\nprivate:\n\n"
+							  "\tstd::pmr::monotonic_buffer_resource "
+							  "%s__resource;\n",
+					  context->yy_replacement);
+	TreeCCNodeVisitAll(context, DeclareNodeList);
+}
+
+static void ClearNodeList(TreeCCContext *context, TreeCCNode *node)
+{
+	if(IsRootClass(node))
+	{
+		TreeCCStreamPrint(CommonSource(context), "\t%s__%s__nodes.clear();\n",
+						  context->yy_replacement, node->name);
+	}
+}
+
+static void ImplementArenaMethods(TreeCCContext *context)
+{
+	TreeCCStream *stream = CommonSource(context);
+	const char *state = context->state_type;
+	TreeCCStreamPrint(stream, "%s::%s() = default;\n\n", state, state);
+	TreeCCStreamPrint(stream, "%s::~%s() = default;\n\n", state, state);
+	TreeCCStreamPrint(stream, "void %s::releaseNodes() noexcept\n{\n", state);
+	TreeCCNodeVisitAll(context, ClearNodeList);
+	TreeCCStreamPrint(stream, "\t%s__resource.release();\n}\n\n",
+					  context->yy_replacement);
+}
+
+static void DeclareStateLifetime(TreeCCContext *context, TreeCCStream *stream)
+{
+	const char *state = context->state_type;
+	if(UsesArena(context))
+	{
+		TreeCCStreamPrint(stream, "\t%s();\n\tvirtual ~%s();\n\n",
+						  state, state);
+	}
+	else
+	{
+		TreeCCStreamPrint(stream, "\tvirtual ~%s() = default;\n\n", state);
+	}
 }
 
 static void DeclareStateType(TreeCCContext *context, TreeCCStream *stream)
 {
 	TreeCCStreamPrint(stream, "class %s\n{\npublic:\n\n", context->state_type);
-	TreeCCStreamPrint(stream, "\tvirtual ~%s() = default;\n\n",
-					  context->state_type);
+	DeclareStateLifetime(context, stream);
 	TreeCCNodeVisitAll(context, DeclareFactory);
+	if(UsesArena(context))
+	{
+		TreeCCStreamPrint(stream, "\tvoid releaseNodes() noexcept;\n");
+	}
 	if(context->track_lines)
 	{
 		TreeCCStreamPrint(stream, "\n");
 		TreeCCIncludeSkeleton(context, stream, "cpp17_skel.h");
+	}
+	if(UsesArena(context))
+	{
+		DeclareArenaStorage(context, stream);
 	}
 	TreeCCStreamPrint(stream, "};\n\n");
 }
@@ -594,6 +732,10 @@ static void ImplementStateType(TreeCCContext *context)
 	{
 		TreeCCIncludeSkeleton(context, CommonSource(context), "cpp17_skel.cc");
 		TreeCCStreamPrint(CommonSource(context), "\n");
+	}
+	if(UsesArena(context))
+	{
+		ImplementArenaMethods(context);
 	}
 	TreeCCNodeVisitAll(context, ImplementFactory);
 }

@@ -17,7 +17,7 @@ The type that carries tree-building context, named `YYNODESTATE` unless renamed.
 _Avoid_: YYSTATE
 
 **Owned child**:
-A node kept alive by the field that holds it.
+A node that belongs to the field that holds it. In `unique` and `shared` mode the field keeps it alive; in `arena` mode the **arena** does.
 _Avoid_: Child pointer, strong reference
 
 **Borrowed node**:

@@ -1,6 +1,6 @@
 #!/bin/sh
 #
-# run_cpp17_example - Run the C++17 calculator on its sample inputs in both ownership modes.
+# run_cpp17_example - Run the C++17 calculator on its sample inputs in every ownership mode.
 #
 # Copyright (C) 2026  Southern Storm Software, Pty Ltd.
 #
@@ -43,7 +43,7 @@ check()
 	fi
 }
 
-for PROGRAM in expr_cpp17 expr_cpp17_shared; do
+for PROGRAM in expr_cpp17 expr_cpp17_shared expr_cpp17_arena; do
 	check $PROGRAM expr_cpp17 0
 	check $PROGRAM expr_cpp17_errors 1
 	check $PROGRAM expr_cpp17_syntax 1
