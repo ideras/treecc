@@ -442,7 +442,8 @@ static int OwnershipOption(TreeCCContext *context, char *value, int flag)
 	}
 	else if(!strcmp(value, "arena"))
 	{
-		return TREECC_OPT_NOT_IMPLEMENTED;
+		context->ownership = TREECC_OWNERSHIP_ARENA;
+		return TREECC_OPT_OK;
 	}
 	else
 	{
@@ -589,14 +590,6 @@ static void ReportOption(TreeCCContext *context, int result, char *name,
 		{
 			TreeCCErrorOnLine(input, filename, linenum,
 							  "option `%s' does not take a value", name);
-		}
-		break;
-
-		case TREECC_OPT_NOT_IMPLEMENTED:
-		{
-			TreeCCErrorOnLine(input, filename, linenum,
-							  "`%s' is not implemented yet for option `%s'",
-							  value, name);
 		}
 		break;
 

@@ -3,6 +3,7 @@
 ## the "mkskel-sh" script.  They aren't installed any more.
 
 noinst_DATA = cpp_skel.cc cpp_skel.h cpp17_skel.cc cpp17_skel.h \
+			  cpp17_arena_skel.h \
 			  c_skel.c c_skel.h \
 			  cpp_gc_skel.cc cpp_gc_skel.h c_gc_skel.c c_gc_skel.h
 

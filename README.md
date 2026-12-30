@@ -103,6 +103,7 @@ cmake -DBUILD_CPP_EXAMPLE=ON -B build -S .
 * `expr_c` — C expression evaluator example (if `yacc`/`lex` available)
 * `expr_cpp17` — C++17 calculator example (if Bison 3.2 or later, Flex and a C++17 compiler are available)
 * `expr_cpp17_shared` — the same calculator with shared ownership
+* `expr_cpp17_arena` — the same calculator with arena ownership
 * `test_input`, `test_parse`, `test_output`, `normalize` — Test programs
 
 #### Installation
@@ -132,14 +133,14 @@ cmake --install build
 
 ## Releases
 
-Pushing a tag such as `v0.3.12` builds and tests **treecc** on Linux, macOS and
+Pushing a tag such as `v0.3.13` builds and tests **treecc** on Linux, macOS and
 Windows, and publishes a GitHub release with one package for each system. The
 number in the tag must match the version in `CMakeLists.txt`. A tag with a suffix,
-such as `v0.3.12-rc1`, publishes a pre-release.
+such as `v0.3.13-rc1`, publishes a pre-release.
 
 ```bash
-git tag v0.3.12
-git push origin v0.3.12
+git tag v0.3.13
+git push origin v0.3.13
 ```
 
 ---

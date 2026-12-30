@@ -1138,8 +1138,8 @@ before the first node, enumeration or operation.
 
 @item %option ownership = MODE
 @cindex ownership option
-Choose how C++17 nodes own their children: @samp{unique} (*) or
-@samp{shared}.  This option is an error for other output languages.
+Choose how C++17 nodes own their children: @samp{unique} (*),
+@samp{shared} or @samp{arena}.  This option is an error for other output languages.
 @xref{C++17 Ownership}.
 
 @item %option ptr_name = NAME
@@ -3017,10 +3017,11 @@ for them.
 @table @samp
 @item %option ownership = unique
 @itemx %option ownership = shared
+@itemx %option ownership = arena
 Choose what @code{ptr<T>} means: @code{std::unique_ptr<T>} for
-@samp{unique}, which is the default, or @code{std::shared_ptr<T>} for
-@samp{shared}.  @xref{C++17 Ownership}.  The value @samp{arena} is
-reserved, and reports that it is not implemented yet.
+@samp{unique}, which is the default, @code{std::shared_ptr<T>} for
+@samp{shared}, or a generated pointer class for @samp{arena}, where the
+state object owns every node.  @xref{C++17 Ownership}.
 
 @item %option ptr_name = NAME
 Rename @code{ptr}, for example when your own code already uses that name.
@@ -3111,16 +3112,19 @@ Two enumerations in the same input cannot share a value name.
 @cindex ptr template
 @cindex Smart pointers
 
-A node is destroyed when its last owner is destroyed.  The field's type
-shows whether the field is an owner:
+With @samp{unique} and @samp{shared} ownership, a node is destroyed when its
+last owner is destroyed.  With @samp{arena} ownership, the state object owns
+every node (@pxref{C++17 Arena Ownership}).  In every mode, the field's type
+shows whether a child belongs to the field:
 
 @table @code
 @item ptr<T>
-An @dfn{owned child}.  This field keeps the node alive.
+An @dfn{owned child}.  The node belongs to this field.  With @samp{unique}
+and @samp{shared} ownership, the field also keeps the node alive.
 
 @item T *
-A @dfn{borrowed node}.  This field refers to a node that something else
-owns, and does not keep it alive.
+A @dfn{borrowed node}.  This field refers to a node that belongs somewhere
+else, and does not keep it alive.
 @end table
 
 For example, a variable owns its name but only refers to its declaration:
@@ -3147,9 +3151,18 @@ to_string(variable)
 The declaration must live for as long as @code{target} is used.  The C++
 compiler does not check this.
 
-Never call @code{delete} on a node.  Destroying the root destroys all the
-nodes that it owns, and runs the destructor of every field, so strings and
-containers release their memory.
+Never call @code{delete} on a node.  When a node is destroyed, the destructor
+of every field runs, so strings and containers release their memory.  With
+@samp{unique} and @samp{shared} ownership, destroying the root destroys all
+the nodes that it owns.
+
+@menu
+* C++17 Unique Ownership::  One owner for every node
+* C++17 Shared Ownership::  Nodes with several parents
+* C++17 Arena Ownership::   The state object owns every node
+@end menu
+
+@node C++17 Unique Ownership, C++17 Shared Ownership, , C++17 Ownership
 
 @subsection Unique ownership
 
@@ -3168,6 +3181,7 @@ A list in braces, such as @samp{@{std::move(a), std::move(b)@}}, cannot
 fill a vector of @code{std::unique_ptr}, because it copies its elements.  Use
 @code{push_back}, as above.
 
+@node C++17 Shared Ownership, C++17 Arena Ownership, C++17 Unique Ownership, C++17 Ownership
 @subsection Shared ownership
 
 With @samp{%option ownership = shared}, @code{ptr<T>} is
@@ -3183,9 +3197,55 @@ A change to a shared node is visible through every parent.  Nodes that own
 each other in a cycle are never destroyed, so declare links back to a parent
 as @code{T *}.
 
-Code that only moves a @code{ptr} works in both modes.  You can also write
-@code{std::unique_ptr<T>} or @code{std::shared_ptr<T>} in a field yourself,
-but the field then no longer follows the @samp{ownership} option.
+@node C++17 Arena Ownership, , C++17 Shared Ownership, C++17 Ownership
+@subsection Arena ownership
+@cindex Arena
+@cindex releaseNodes method (C++17)
+
+With @samp{%option ownership = arena}, the state object owns every node that it
+creates.  It takes their memory from a
+@code{std::pmr::monotonic_buffer_resource}, so the C++ library must provide
+the @code{<memory_resource>} header.
+
+@strong{The state object must outlive every node.}  Destroying it destroys all
+of them, so a function cannot return a node that was created by a local state
+object.
+
+@code{ptr<T>} is then a class that treecc generates.  It holds the address of a
+node and does not destroy anything.  It can be copied, and moving it empties
+the source, as with the other modes:
+
+@example
+ptr<expression> number = state.intnumCreate(1);
+ptr<expression> twice = state.plusCreate(number, number);
+@end example
+
+It provides @code{get()}, @code{->}, @code{*}, @code{reset()}, use in a
+condition, and comparison with @code{nullptr} or another @code{ptr}.  It has no
+@code{release()}, and only the state object can make a @code{ptr} that holds a
+node.
+
+A node that is no longer referred to, such as one that was replaced, stays in
+memory until the arena is released.  There is no way to free a single node.
+To destroy all the nodes and keep using the state object, call:
+
+@example
+state.releaseNodes();
+@end example
+
+Every @code{ptr} and @code{T *} that referred to an old node is then invalid,
+although destroying or assigning such a @code{ptr} is still safe.  The order in
+which nodes are destroyed is not specified, so the destructor of a field must
+not use another node.
+
+@subsection Changing the mode
+
+Code that only moves a @code{ptr} works in every mode.  Code that copies a
+@code{ptr} works in @samp{shared} and @samp{arena} modes, but not in
+@samp{unique} mode.  You can also write @code{std::unique_ptr<T>} or
+@code{std::shared_ptr<T>} in a field yourself, but the field then no longer
+follows the @samp{ownership} option, and in @samp{arena} mode it cannot hold
+a node.
 
 @c -----------------------------------------------------------------------
 
@@ -3241,8 +3301,7 @@ inherits from it.
 @item const std::string &getFilename() const
 @cindex getFilename method (C++17)
 Gets the name of the file where the node was created.  It is empty if no
-location was set.  It stays valid while the node exists, even after the state
-object is destroyed.
+location was set.  It stays valid while the node exists.
 
 @item long getLinenum() const
 @cindex getLinenum method (C++17)
@@ -3276,8 +3335,10 @@ if (auto *number = root->as<intnum>()) @{
 Nodes are created by an object of the state type, which is called
 @code{YYNODESTATE} unless @samp{%option state_type} renames it.  There is no
 global state object: create one and pass it to the code that needs it, such
-as your parser.  Nodes do not depend on the state object after they are
-created, so they may outlive it.
+as your parser.  With @samp{unique} and @samp{shared} ownership, nodes do not
+depend on the state object after they are created, so they may outlive it.
+With @samp{arena} ownership, the state object must outlive them
+(@pxref{C++17 Arena Ownership}).
 
 @table @code
 @item ptr<NAME> NAMECreate(...)
@@ -3285,6 +3346,9 @@ Creates a node of type @samp{NAME}.  The arguments are the fields of its
 ancestors followed by its own fields, without the @code{%nocreate} fields.
 Abstract node types have no such method.  The result can be used where a
 @code{ptr} to an ancestor type is expected.
+
+@item void releaseNodes()
+Destroys every node.  This method exists only with @samp{arena} ownership.
 
 @item void setLocation(const std::string &filename, long linenum)
 @cindex setLocation method (C++17)
@@ -3557,9 +3621,10 @@ The new node gets the current location of the state object.  The call to
 @code{setLocation} gives it the location of the node that it replaces.
 
 @item
-Storing the replacement destroys the old node, unless it has another owner.
-Borrowed pointers to the old node, or to nodes that it owned, must not be used
-afterwards.
+With @samp{unique} and @samp{shared} ownership, storing the replacement
+destroys the old node, unless it has another owner.  Borrowed pointers to the
+old node, or to nodes that it owned, must not be used afterwards.  With
+@samp{arena} ownership, the old node stays until the arena is released.
 
 @item
 A replacement can reuse a child of the original node, for example with
@@ -3579,8 +3644,9 @@ deleting a node.
 @cindex Deep trees
 @cindex Stack overflow
 
-Destroying a node destroys its children first, and each level of the tree uses
-some of the program's stack.  Ordinary source code gives trees that are far
+With @samp{arena} ownership, destroying the nodes does not use more stack for
+a deeper tree.  With the other modes, destroying a node destroys its children
+first, and each level of the tree uses some of the program's stack.  Ordinary source code gives trees that are far
 from the limit, but a long list in which every node owns the next one does
 not: destroying a list of 1,000,000 such nodes crashes a program that has the
 usual 8 megabyte stack of a Linux system.

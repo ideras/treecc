@@ -14,6 +14,9 @@ void use(YYNODESTATE &state, intnum &node)
 	ptr<intnum> created = state.intnumCreate(node.num);
 	created->num = 0;
 	hand_written(state).as<intnum>()->num = 0;
+#ifdef RELEASE_NODES
+	state.releaseNodes();
+#endif
 #ifdef COPY_NODE
 	intnum copy(node);
 #endif

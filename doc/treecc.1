@@ -88,9 +88,10 @@ C++17 language and its settings:
 .B lang=C++17
 Generate modern C++.  The generated code needs a C++17 compiler.
 .TP
-.B ownership=unique\fR|\fBshared
+.B ownership=unique\fR|\fBshared\fR|\fBarena
 Use \fBstd::unique_ptr\fR (the default) or \fBstd::shared_ptr\fR
-for owned children.  Only for C++17.
+for owned children, or let the state object own every node.
+Only for C++17.
 .TP
 .B ptr_name=\fINAME\fR
 Rename the \fBptr\fR template that declares an owned child.

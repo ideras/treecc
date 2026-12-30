@@ -119,6 +119,11 @@ run_shared()
 	run_program "$@" -O ownership=shared
 }
 
+run_arena()
+{
+	run_program "$@" -O ownership=arena
+}
+
 without_rtti()
 {
 	(
@@ -175,6 +180,7 @@ list_jobs()
 		if test "$EXPECTATION" = run ; then
 			echo "run_unique $CASE"
 			echo "run_shared $CASE"
+			echo "run_arena $CASE"
 		else
 			echo "$EXPECTATION $CASE"
 		fi

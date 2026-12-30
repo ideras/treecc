@@ -93,7 +93,7 @@ void TreeCCIncludeSkeleton(TreeCCContext *context, TreeCCStream *stream,
 		if(strchr(buffer, 'Y') != 0 || strchr(buffer, 'y') != 0)
 	#endif
 		{
-			/* The line probably contains "YYNODESTATE" or "yy" */
+			/* The line probably contains "YYNODESTATE", "YYPTR" or "yy" */
 			posn = 0;
 			start = 0;
 			while(buffer[posn] != '\0')
@@ -108,6 +108,18 @@ void TreeCCIncludeSkeleton(TreeCCContext *context, TreeCCStream *stream,
 					}
 					TreeCCStreamCode(stream, context->state_type);
 					posn += 11;
+					start = posn;
+				}
+				else if(buffer[posn] == 'Y' &&
+						!strncmp(buffer + posn, "YYPTR", 5))
+				{
+					buffer[posn] = '\0';
+					if(start < posn)
+					{
+						TreeCCStreamCode(stream, buffer + start);
+					}
+					TreeCCStreamCode(stream, context->ptr_name);
+					posn += 5;
 					start = posn;
 				}
 				else if(buffer[posn] == 'y' && buffer[posn + 1] == 'y')

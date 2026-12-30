@@ -1,0 +1,18 @@
+%option lang = "C++17"
+%option ownership = arena
+
+%{
+#include "arena_deep.h"
+%}
+
+%node expression %abstract %typedef
+
+%node negate expression =
+{
+	ptr<expression> operand;
+}
+
+%node intnum expression =
+{
+	int num;
+}

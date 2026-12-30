@@ -87,8 +87,14 @@ EXTRA_DIST= run_tests \
 			parse12.out \
 			parse12.tst \
 			test_list \
-			cpp17/arena_command_line.err \
-			cpp17/arena_command_line.tc \
+			cpp17/arena_deep.cc \
+			cpp17/arena_deep.out \
+			cpp17/arena_deep.tc \
+			cpp17/arena_invalid_uses.cc \
+			cpp17/arena_invalid_uses.tc \
+			cpp17/arena_pointer.cc \
+			cpp17/arena_pointer.out \
+			cpp17/arena_pointer.tc \
 			cpp17/c_arrays.err \
 			cpp17/c_arrays.tc \
 			cpp17/case_coverage.err \
