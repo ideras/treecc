@@ -1,5 +1,5 @@
 dnl Process this file with autoconf to produce a configure script.
-AC_INIT([GNU Treecc], [0.3.12], [dotgnu-pnet@gnu.org])
+AC_INIT([GNU Treecc], [0.3.13], [dotgnu-pnet@gnu.org])
 AC_CONFIG_SRCDIR([input.h])
 AC_CANONICAL_TARGET
 AM_INIT_AUTOMAKE

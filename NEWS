@@ -1,5 +1,5 @@
 
-0.3.13 (not yet released)
+0.3.13 (29 December 2026)
 
 	* Add "arena" as a value of the "ownership" option for C++17.  The
 	  state object owns every node, "ptr" is a copyable class that does

@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.10)
-project(treecc VERSION 0.3.12 LANGUAGES C)
+project(treecc VERSION 0.3.13 LANGUAGES C)
 
 set(CMAKE_C_STANDARD 90)
 set(CMAKE_C_STANDARD_REQUIRED ON)
